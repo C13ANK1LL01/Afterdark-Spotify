@@ -76,7 +76,7 @@ def make(out,brand,friend=False):
         im=icon(t,brand,128)
         if brand=='spotify':
             icon(t,brand,256).save(folder/(t['id']+'.ico'),sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
-            b=io.BytesIO();im.resize((64,64)).save(b,format='PNG');t['icon']='data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()
+            im.save(folder/(t['id']+'.png'));t['icon']='icons/'+t['id']+'.png'
         else:
             im.save(folder/(t['id']+'.png'))
             t['icon']='icons/'+t['id']+'.png'

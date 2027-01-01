@@ -1,6 +1,6 @@
 {
   "repo": "Afterdark-Spotify",
-  "task": "AfterdarkSpotify-Updater",
-  "process": "Spotify",
-  "edition": "Full"
+  "task": "AfterdarkSpotifyWeb-Updater",
+  "process": "chrome",
+  "edition": "full"
 }

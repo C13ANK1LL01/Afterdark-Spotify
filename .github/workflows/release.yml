@@ -49,5 +49,5 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release $tag already exists; leaving it unchanged."
           else
-            gh release create "$tag" dist/*.zip dist/*-Setup.exe --target "$GITHUB_SHA" --title "$tag" --notes "Automatic updates with SHA-256 verification; independent Windows setup installer and manual ZIP. Includes 250 colour themes, 250 original icon designs, installation notes and validation report. Live integration and CPU/RAM performance have not been verified." --prerelease
+            gh release create "$tag" dist/*.zip dist/*-Setup.exe --target "$GITHUB_SHA" --title "$tag" --notes "Version 2.0.0: independent app-mode Chrome window for official Spotify web player. No native Spotify modifications. One-time Load unpacked approval required. SHA-256 verified automatic updates, 250 themes and icons. Live Windows/browser integration and CPU/RAM performance not verified." --prerelease
           fi

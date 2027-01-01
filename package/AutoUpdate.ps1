@@ -15,11 +15,7 @@ function Log([string]$Message) {
 function Check-Idle {
     -not (Get-Process -Name $config.process -ErrorAction SilentlyContinue)
 }
-function Active-Edition {
-    if ($config.process -ne 'Spotify') { return $true }
-    $marker = Join-Path $env:LOCALAPPDATA 'AfterdarkSpotify\edition.txt'
-    return ((Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Raw).Trim() -eq $config.edition))
-}
+function Active-Edition { return $true }
 $mutex = [System.Threading.Mutex]::new($false, ("Local\" + $config.task + "-Lock"))
 $locked = $false
 $temp = $null

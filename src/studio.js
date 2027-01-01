@@ -1,4 +1,5 @@
 globalThis.ADStudio = function(root, initial, save, opts={}){
+  const iconURL=opts.resolveIcon||((path)=>path);
   const A=globalThis.AD, el=document.createElement('div'); el.className='ad-shell'; root.appendChild(el);
   let s=A.clean(initial), mode='theme', page=0, filter='', category='All', onlyFav=false;
   const cats=[...new Set(A.catalog.map(t=>t.category))];
@@ -24,7 +25,7 @@ globalThis.ADStudio = function(root, initial, save, opts={}){
   function paintPreview(p){const node=q('#preview');for(const [k,v] of Object.entries(p))node.style.setProperty('--'+k,v);node.style.setProperty('--text',A.fg(p.bg));node.style.setProperty('--accenttext',A.fg(p.accent))}
   function updateTop(){
     const p=A.palette(s);paintPreview(p);q('#preview-name').textContent=A.map.get(s.theme).name+(Object.keys(s.custom).length?' · Custom':'')+(s.enabled?'':' · Theme off');
-    const img=q('#preview-icon');img.hidden=s.icon==='default';if(!img.hidden)img.src=A.map.get(s.icon).icon;else img.removeAttribute('src');
+    const img=q('#preview-icon');img.hidden=s.icon==='default';if(!img.hidden)img.src=iconURL(A.map.get(s.icon).icon);else img.removeAttribute('src');
     q('#enable').checked=s.enabled;q('#motion').checked=s.motion;for(const k of Object.keys(p))q('#color-'+k).value=p[k];
   }
   function visible(){return A.catalog.filter(t=>(category==='All'||category===t.category)&&(!onlyFav||s.favorites[mode].includes(t.id))&&(t.name+' '+t.category).toLowerCase().includes(filter.toLowerCase()))}
@@ -34,7 +35,7 @@ globalThis.ADStudio = function(root, initial, save, opts={}){
       const a=document.createElement('article');a.className='ad-tile'+(s[mode]===t.id?' selected':'');
       const b=document.createElement('button');b.className='ad-pick';b.setAttribute('aria-pressed',String(s[mode]===t.id));
       if(mode==='theme'){const sw=document.createElement('div');sw.className='ad-swatch';['bg','panel','accent','edge'].forEach((k,i)=>sw.style.setProperty('--'+k,t.colors[i]));sw.append(document.createElement('b'),document.createElement('i'));b.append(sw)}
-      else {const img=document.createElement('img');img.className='ad-icon-preview';img.loading='lazy';img.src=t.icon;img.alt='';b.append(img)}
+      else {const img=document.createElement('img');img.className='ad-icon-preview';img.loading='lazy';img.src=iconURL(t.icon);img.alt='';b.append(img)}
       const name=document.createElement('strong'), cat=document.createElement('small');name.textContent=t.name;cat.textContent=t.category+(mode==='icon'?' · #'+t.id:'');b.append(name,cat);b.onclick=()=>{s[mode]=t.id;if(mode==='theme'){s.custom={};s.enabled=true}commit(t.name+' selected.');};
       const f=document.createElement('button');f.className='ad-fav';const yes=s.favorites[mode].includes(t.id);f.textContent=yes?'★':'☆';f.setAttribute('aria-pressed',String(yes));f.setAttribute('aria-label',(yes?'Remove ':'Favourite ')+t.name);f.onclick=()=>{s.favorites[mode]=yes?s.favorites[mode].filter(x=>x!==t.id):[...s.favorites[mode],t.id];commit(yes?'Removed favourite.':'Added favourite.');};a.append(b,f);g.append(a);
     }
