@@ -1,0 +1,18 @@
+/* Afterdark native theme. Cosmetic colours only. No scripts, remote resources,
+   audio, media, ad, subscription, login, or DRM changes. */
+.Root__main-view,.main-view-container,[data-testid="main-view"]{
+  background-color:var(--spice-main)!important;
+}
+.Root__left-sidebar,.Root__nav-bar,[data-testid="your-library"]{
+  background-color:var(--spice-sidebar)!important;
+}
+.Root__now-playing-bar{
+  background-color:var(--spice-player)!important;
+}
+.main-card-card,[data-testid="card-container"]{
+  background-color:var(--spice-card)!important;
+  border-radius:10px;
+}
+/* Accent the app's ordinary focus treatment, not playback behaviour. */
+:focus-visible{outline-color:var(--spice-button)}
+@media(prefers-reduced-motion:reduce){ .main-card-card{transition:none!important} }

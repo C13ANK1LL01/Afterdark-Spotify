@@ -72,22 +72,15 @@ function Select-AfterdarkChromeProfile {
 function Set-AfterdarkChromeProfile {
     param([string]$InstallDir,[string]$Chrome,[string]$Profile,[string]$IconId)
     if (-not (Test-AfterdarkProfileId $Profile)) { throw 'Invalid Chrome profile directory.' }
-    $shortcutPath=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Afterdark Spotify Native.lnk'
     $shell=New-Object -ComObject WScript.Shell
-    $shortcut=$shell.CreateShortcut($shortcutPath)
-    $shortcut.TargetPath=$Chrome
-    $shortcut.Arguments=Get-AfterdarkChromeArguments -Profile $Profile -Destination Spotify
-    $shortcut.WorkingDirectory=$InstallDir
+    $start=Join-Path ([Environment]::GetFolderPath('Programs')) 'Afterdark'
+    New-Item -ItemType Directory -Path $start -Force | Out-Null
     if (-not $IconId) { $IconId='221'; if(Test-Path -LiteralPath (Join-Path $InstallDir 'shortcut-icon.txt')){$IconId=(Get-Content -LiteralPath (Join-Path $InstallDir 'shortcut-icon.txt') -Raw).Trim()} }
     if ($IconId -notmatch '^\d{3}$' -or [int]$IconId -lt 1 -or [int]$IconId -gt 250) { $IconId='221' }
     $icon=Join-Path $InstallDir "extension\icons\$IconId.ico"
-    $shortcut.IconLocation="$icon,0"
-    $shortcut.Description='Open the official Spotify web player with Afterdark'
-    $shortcut.Save()
-    $start=Join-Path ([Environment]::GetFolderPath('Programs')) 'Afterdark'
-    New-Item -ItemType Directory -Path $start -Force | Out-Null
-    $menu=$shell.CreateShortcut((Join-Path $start 'Afterdark Spotify Native.lnk'))
-    $menu.TargetPath=$Chrome;$menu.Arguments=$shortcut.Arguments;$menu.WorkingDirectory=$InstallDir;$menu.IconLocation=$shortcut.IconLocation;$menu.Description=$shortcut.Description;$menu.Save()
+    $menu=$shell.CreateShortcut((Join-Path $start 'Afterdark Spotify - Web Player.lnk'))
+    $menu.TargetPath=$Chrome
+    $menu.Arguments=Get-AfterdarkChromeArguments -Profile $Profile -Destination Spotify
+    $menu.WorkingDirectory=$InstallDir;$menu.IconLocation="$icon,0";$menu.Description='Optional official Spotify web player with Afterdark web themes';$menu.Save()
     @{profileDirectory=$Profile} | ConvertTo-Json -Compress | Set-Content -LiteralPath (Join-Path $InstallDir 'chrome-profile.json') -Encoding UTF8
-    Set-Content -LiteralPath (Join-Path $InstallDir 'shortcut-icon.txt') -Value $IconId -Encoding ASCII
 }
