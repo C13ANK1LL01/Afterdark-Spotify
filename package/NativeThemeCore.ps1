@@ -68,7 +68,14 @@ function Get-AfterdarkThemeState {
         $fThemes=@($InputState.favorites.theme | Where-Object { $ids -contains [string]$_ } | Select-Object -Unique)
         $fIcons=@($InputState.favorites.icon | Where-Object { $ids -contains [string]$_ } | Select-Object -Unique)
     }
-    return [pscustomobject]@{version=1;theme=$theme;icon=$icon;custom=$custom;favorites=[pscustomobject]@{theme=$fThemes;icon=$fIcons}}
+    $glass='gaming-hub';$background='gradient';$dim=40
+    if($InputState){
+        if(@('clear','gaming-hub','frosted','solid') -contains [string]$InputState.glassMode){$glass=[string]$InputState.glassMode}
+        if(@('gradient','wallpaper') -contains [string]$InputState.background){$background=[string]$InputState.background}
+        $parsed=0
+        if([int]::TryParse([string]$InputState.wallpaperDim,[ref]$parsed)){$dim=[Math]::Min(80,[Math]::Max(0,$parsed))}
+    }
+    return [pscustomobject]@{version=2;theme=$theme;icon=$icon;custom=$custom;favorites=[pscustomobject]@{theme=$fThemes;icon=$fIcons};glassMode=$glass;background=$background;wallpaperDim=$dim}
 }
 function Get-AfterdarkNativePalette {
     param([object]$State,[object[]]$Catalog)
@@ -151,8 +158,154 @@ function Set-AfterdarkSpotifyTheme {
     New-Item -ItemType Directory -Path $target -Force | Out-Null
     # Only Afterdark's own theme folder and standard colour settings are changed.
     [IO.File]::WriteAllText((Join-Path $target 'color.ini'),(ConvertTo-AfterdarkColorIni $palette),[Text.Encoding]::ASCII)
-    Copy-Item -LiteralPath (Join-Path $InstallDir 'native-user.css') -Destination (Join-Path $target 'user.css') -Force
-    [void](Invoke-AfterdarkSpicetify $cli @('config','current_theme',$e.ThemeFolder,'color_scheme','Afterdark','inject_css','1','replace_colors','1'))
+    $template=Get-Content -LiteralPath (Join-Path $InstallDir 'native-user.css') -Raw -Encoding UTF8
+    $assetName=Get-AfterdarkWallpaperAssetName $e.ThemeFolder
+    $assetRoot=Join-Path $target 'assets\afterdark-wallpapers'
+    $asset=Join-Path $assetRoot $assetName
+    $configArgs=@('config','current_theme',$e.ThemeFolder,'color_scheme','Afterdark','inject_css','1','replace_colors','1')
+    if($State.background -eq 'wallpaper'){
+        if(-not (Get-AfterdarkWallpaperInfo $InstallDir)){throw 'Choose a valid custom wallpaper first.'}
+        New-Item -ItemType Directory -Path $assetRoot -Force | Out-Null
+        Copy-Item -LiteralPath (Get-AfterdarkWallpaperFile $InstallDir) -Destination $asset -Force
+        # Spicetify puts the unique local resource inside xpui; no stock asset is replaced.
+        $configArgs+=@('overwrite_assets','1')
+    }elseif(Test-Path -LiteralPath $asset){Remove-Item -LiteralPath $asset -Force}
+    $rendered=ConvertTo-AfterdarkGlassCss $palette $State $template $e.ThemeFolder
+    [IO.File]::WriteAllText((Join-Path $target 'user.css'),$rendered,[Text.Encoding]::ASCII)
+    [void](Invoke-AfterdarkSpicetify $cli $configArgs)
     # Documented command: backup when needed, apply theme, launch Spotify.
     return (Invoke-AfterdarkSpicetify $cli @('auto'))
+}
+
+# A wallpaper is copied and normalised locally. Never embed the original file path
+# or fetch/upload wallpaper images. Only a unique, Afterdark-owned relative resource
+# path is used in the generated native stylesheet.
+function Get-AfterdarkWallpaperFile {
+    param([string]$InstallDir)
+    return (Join-Path $InstallDir 'native-wallpaper.jpg')
+}
+function Get-AfterdarkWallpaperInfo {
+    param([string]$InstallDir)
+    $file=Get-AfterdarkWallpaperFile $InstallDir
+    if(-not (Test-Path -LiteralPath $file -PathType Leaf)){return $null}
+    Add-Type -AssemblyName System.Drawing
+    $img=$null
+    try {
+        $img=[System.Drawing.Image]::FromFile($file)
+        if($img.Width -lt 1 -or $img.Height -lt 1 -or $img.Width -gt 3840 -or $img.Height -gt 2160){return $null}
+        return [pscustomobject]@{Width=$img.Width;Height=$img.Height;Length=(Get-Item -LiteralPath $file).Length}
+    }catch{return $null}finally{if($img){$img.Dispose()}}
+}
+function Import-AfterdarkWallpaper {
+    param([string]$Source,[string]$InstallDir)
+    Add-Type -AssemblyName System.Drawing
+    $file=Get-Item -LiteralPath $Source -ErrorAction Stop
+    if($file.PSIsContainer -or $file.Length -lt 16 -or $file.Length -gt 33554432){throw 'Choose a JPG or PNG wallpaper up to 32 MiB.'}
+    $img=$null;$bitmap=$null;$g=$null;$encoderParams=$null;$encoderParam=$null
+    $tmp=Join-Path $InstallDir ('native-wallpaper-'+[Guid]::NewGuid().ToString('N')+'.tmp')
+    $dest=Get-AfterdarkWallpaperFile $InstallDir
+    $backup=$null
+    try {
+        $img=[System.Drawing.Image]::FromFile($file.FullName)
+        $fmt=$img.RawFormat.Guid
+        if($fmt -ne [System.Drawing.Imaging.ImageFormat]::Jpeg.Guid -and $fmt -ne [System.Drawing.Imaging.ImageFormat]::Png.Guid){throw 'Only JPG and PNG wallpaper images are supported.'}
+        if($img.Width -lt 1 -or $img.Height -lt 1 -or $img.Width -gt 8192 -or $img.Height -gt 8192 -or ([long]$img.Width*[long]$img.Height) -gt 33554432){throw 'Choose an image no larger than 8192 pixels per side and 32 megapixels.'}
+        # Honour common EXIF orientation without carrying EXIF/private metadata forward.
+        if($img.PropertyIdList -contains 274){
+            $item=$img.GetPropertyItem(274)
+            if($item.Value.Length -ge 2){
+                $orientation=[BitConverter]::ToUInt16($item.Value,0)
+                $rotate=switch($orientation){2{'RotateNoneFlipX'}3{'Rotate180FlipNone'}4{'Rotate180FlipX'}5{'Rotate90FlipX'}6{'Rotate90FlipNone'}7{'Rotate270FlipX'}8{'Rotate270FlipNone'}default{'RotateNoneFlipNone'}}
+                $img.RotateFlip([System.Drawing.RotateFlipType]$rotate)
+            }
+        }
+        $scale=[Math]::Min(1.0,[Math]::Min(3840.0/$img.Width,2160.0/$img.Height))
+        $w=[Math]::Max(1,[int][Math]::Round($img.Width*$scale))
+        $h=[Math]::Max(1,[int][Math]::Round($img.Height*$scale))
+        $bitmap=[System.Drawing.Bitmap]::new($w,$h,[System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+        $g=[System.Drawing.Graphics]::FromImage($bitmap)
+        $g.Clear([System.Drawing.Color]::FromArgb(15,18,23))
+        $g.InterpolationMode=[System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+        $g.PixelOffsetMode=[System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+        $g.DrawImage($img,0,0,$w,$h)
+        $g.Dispose();$g=$null
+        $img.Dispose();$img=$null
+        $codec=[System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders()|Where-Object{$_.MimeType -eq 'image/jpeg'}|Select-Object -First 1
+        if(-not $codec){throw 'JPEG encoder unavailable.'}
+        $encoderParams=[System.Drawing.Imaging.EncoderParameters]::new(1)
+        $encoderParam=[System.Drawing.Imaging.EncoderParameter]::new([System.Drawing.Imaging.Encoder]::Quality,[long]95)
+        $encoderParams.Param[0]=$encoderParam
+        $bitmap.Save($tmp,$codec,$encoderParams)
+        if(Test-Path -LiteralPath $dest){
+            $backup=Join-Path $InstallDir ('native-wallpaper-'+[Guid]::NewGuid().ToString('N')+'.bak')
+            [IO.File]::Replace($tmp,$dest,$backup)
+        }else{[IO.File]::Move($tmp,$dest)}
+        return [pscustomobject]@{Width=$w;Height=$h;Length=(Get-Item -LiteralPath $dest).Length}
+    }finally{
+        if($g){$g.Dispose()};if($img){$img.Dispose()};if($bitmap){$bitmap.Dispose()}
+        if($encoderParams){$encoderParams.Dispose()}elseif($encoderParam){$encoderParam.Dispose()}
+        if(Test-Path -LiteralPath $tmp){Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue}
+        if($backup -and (Test-Path -LiteralPath $backup)){Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue}
+    }
+}
+function Get-AfterdarkGlassValues {
+    param([string]$Mode)
+    switch($Mode){
+        'clear' { $a=0.12 }
+        'frosted' { $a=0.58 }
+        'solid' { $a=0.94 }
+        default { $a=0.32 }
+    }
+    $blur=if($Mode -eq 'frosted'){'blur(8px)'}else{'none'}
+    return [pscustomobject]@{
+        Surface=$a;Side=[Math]::Min(0.98,$a+0.09);Card=[Math]::Min(0.98,$a+0.12)
+        Hover=[Math]::Min(0.98,$a+0.24);Chrome=[Math]::Min(0.98,[Math]::Max(0.70,$a+0.32))
+        Blur=$blur
+    }
+}
+function ConvertTo-AfterdarkRgba {
+    param([string]$Hex,[double]$Alpha)
+    if(-not (Test-AfterdarkColor $Hex)){throw 'Invalid glass colour.'}
+    $r=[Convert]::ToInt32($Hex.Substring(1,2),16)
+    $g=[Convert]::ToInt32($Hex.Substring(3,2),16)
+    $b=[Convert]::ToInt32($Hex.Substring(5,2),16)
+    $a=[Math]::Min(1.0,[Math]::Max(0.0,$Alpha)).ToString('0.00',[Globalization.CultureInfo]::InvariantCulture)
+    return ('rgba({0},{1},{2},{3})' -f $r,$g,$b,$a)
+}
+function Get-AfterdarkWallpaperAssetName {
+    param([string]$EditionName)
+    if($EditionName -eq 'Afterdark-Spotify') { return 'full.jpg' }
+    if($EditionName -eq 'Afterdark-Spotify-Gaming-Edition') { return 'gaming.jpg' }
+    throw 'Invalid wallpaper edition.'
+}
+function ConvertTo-AfterdarkGlassCss {
+    param([System.Collections.IDictionary]$Palette,[object]$State,[string]$Template,[string]$EditionName)
+    foreach($key in @('bg','panel','accent','edge')){if(-not (Test-AfterdarkColor $Palette[$key])){throw 'Invalid palette.'}}
+    $glass=Get-AfterdarkGlassValues $State.glassMode
+    $dim=[Math]::Min(80,[Math]::Max(0,[int]$State.wallpaperDim))/100.0
+    if($State.background -eq 'wallpaper'){
+        $name=Get-AfterdarkWallpaperAssetName $EditionName
+        $shade='#080a0e'
+        if((Get-AfterdarkTextColor $Palette.bg) -eq '#101010'){$shade='#f7f8fa';$dim=[Math]::Max($dim,0.55)}
+        $tint=ConvertTo-AfterdarkRgba $shade $dim
+        $back='linear-gradient('+ $tint +','+ $tint +'),url("./afterdark-wallpapers/'+$name+'")'
+    }else{
+        $edge=ConvertTo-AfterdarkRgba $Palette.edge 0.88
+        $accentShade=ConvertTo-AfterdarkRgba $Palette.accent 0.23
+        $back='radial-gradient(ellipse at 83% 8%,'+$edge+' 0%,transparent 56%),radial-gradient(ellipse at 5% 100%,'+$accentShade+' 0%,transparent 49%),linear-gradient(145deg,'+$Palette.bg+','+$Palette.panel+' 58%,'+$Palette.bg+')'
+    }
+    $cssVars=@(
+        ':root {'
+        ('  --ad-backdrop: '+$back+';')
+        ('  --ad-base: '+$Palette.bg+';')
+        ('  --ad-glass-main: '+(ConvertTo-AfterdarkRgba $Palette.bg $glass.Surface)+';')
+        ('  --ad-glass-side: '+(ConvertTo-AfterdarkRgba $Palette.panel $glass.Side)+';')
+        ('  --ad-glass-card: '+(ConvertTo-AfterdarkRgba $Palette.panel $glass.Card)+';')
+        ('  --ad-glass-hover: '+(ConvertTo-AfterdarkRgba $Palette.edge $glass.Hover)+';')
+        ('  --ad-glass-chrome: '+(ConvertTo-AfterdarkRgba $Palette.panel $glass.Chrome)+';')
+        ('  --ad-glass-blur: '+$glass.Blur+';')
+        '}'
+    ) -join [Environment]::NewLine
+    if(-not $Template.Contains('/*__AFTERDARK_GLASS_VARS__*/')){throw 'Glass CSS template is missing its variables marker.'}
+    return $Template.Replace('/*__AFTERDARK_GLASS_VARS__*/',$cssVars)
 }

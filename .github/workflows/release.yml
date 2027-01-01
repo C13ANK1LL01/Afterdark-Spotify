@@ -40,6 +40,8 @@ jobs:
           ./Test-UpdateCore.ps1
           ./Test-ChromeProfiles.ps1
           ./Test-NativeTheme.ps1
+      - name: Verify transparency and artwork in synthetic native layout
+        run: node test-native-glass.cjs
       - name: Install NSIS
         shell: pwsh
         run: |
@@ -69,5 +71,5 @@ jobs:
           $tag="v$version"
           gh release view $tag 2>$null
           if ($LASTEXITCODE -eq 0) { throw 'Release already exists; refusing to overwrite' }
-          gh release create $tag "dist/Afterdark-Spotify-$version-Setup.exe" "dist/Afterdark-Spotify-$version-Windows.zip" --target "$env:GITHUB_SHA" --title $tag --notes 'Native Spotify launcher plus optional cosmetic Spicetify theme studio (250 themes and icons). Native Spotify controls offline downloads and lossless according to your subscription/device. Existing web player remains optional. One-time Spicetify setup required for native themes; shared native client, one active theme. SHA-256 checked Afterdark updates, no automatic changes to Spotify. Windows CI tests the package and studio, not live Spotify playback.' --prerelease
+          gh release create $tag "dist/Afterdark-Spotify-$version-Setup.exe" "dist/Afterdark-Spotify-$version-Windows.zip" --target "$env:GITHUB_SHA" --title $tag --notes 'Native Spotify launcher with Afterdark glass transparency and local 4K wallpaper picker, four glass strengths, 250 themes and icons. Native Spotify controls offline downloads and lossless according to your subscription/device. Existing web player remains optional. One-time Spicetify setup required; choose a local JPG/PNG and reapply in Theme Studio after upgrade. Shared native client, one active theme. Custom image stays in local theme resources. SHA-256 checked Afterdark updates, no automatic changes to Spotify. Windows CI tests the package and studio, not live Spotify playback.' --prerelease
           if ($LASTEXITCODE -ne 0) { throw 'Release failed' }

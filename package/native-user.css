@@ -1,18 +1,50 @@
-/* Afterdark native theme. Cosmetic colours only. No scripts, remote resources,
-   audio, media, ad, subscription, login, or DRM changes. */
-.Root__main-view,.main-view-container,[data-testid="main-view"]{
-  background-color:var(--spice-main)!important;
+/* Afterdark Cloud-inspired native glass. The only image is a local, explicitly
+   selected wallpaper. This stylesheet affects decorative layout surfaces only,
+   never music, account controls, login, ads, payment, media, or DRM. */
+/*__AFTERDARK_GLASS_VARS__*/
+/* The real native UI remains intact. Structural shells must be transparent
+   so the native renderer's full-window wallpaper can show through. */
+html:has(.Root__top-container),body:has(.Root__top-container){
+  background-color:var(--ad-base)!important;
+  background-image:var(--ad-backdrop)!important;
+  background-size:cover!important;
+  background-position:center center!important;
+  background-repeat:no-repeat!important;
+  background-attachment:fixed!important;
 }
-.Root__left-sidebar,.Root__nav-bar,[data-testid="your-library"]{
-  background-color:var(--spice-sidebar)!important;
+#main:has(.Root__top-container),.Root:has(.Root__top-container),.Root__top-container{
+  background-color:transparent!important;background-image:none!important;
 }
-.Root__now-playing-bar{
-  background-color:var(--spice-player)!important;
+.Root__main-view{
+  background-color:var(--ad-glass-main)!important;
+  background-image:none!important;
+}
+.main-view-container:not(.Root__main-view),.main-view-container__scroll-node,
+.main-view-container__scroll-node-child,
+.main-view-container__scroll-node-child-spacer,
+[data-testid="main-view"]:not(.Root__main-view){
+  background-color:transparent!important;
+  background-image:none!important;
+}
+.Root__left-sidebar,.Root__nav-bar,.Root__right-sidebar{
+  background-color:var(--ad-glass-side)!important;
+  background-image:none!important;
+}
+.main-yourLibraryX-libraryRootlist,.main-yourLibraryX-entryPoints,
+[data-testid="your-library"]:not(.Root__left-sidebar):not(.Root__nav-bar){
+  background-color:transparent!important;background-image:none!important;
 }
 .main-card-card,[data-testid="card-container"]{
-  background-color:var(--spice-card)!important;
+  background-color:var(--ad-glass-card)!important;
   border-radius:10px;
 }
-/* Accent the app's ordinary focus treatment, not playback behaviour. */
+.main-card-card:hover,[data-testid="card-container"]:hover{
+  background-color:var(--ad-glass-hover)!important;
+}
+/* Keep header/player sufficiently tinted. Blur is active in Frosted only. */
+.Root__now-playing-bar,.main-topBar-background{
+  background-color:var(--ad-glass-chrome)!important;
+  backdrop-filter:var(--ad-glass-blur);
+}
 :focus-visible{outline-color:var(--spice-button)}
-@media(prefers-reduced-motion:reduce){ .main-card-card{transition:none!important} }
+@media(prefers-reduced-motion:reduce){.main-card-card{transition:none!important}}

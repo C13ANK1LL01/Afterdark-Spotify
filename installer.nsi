@@ -130,7 +130,7 @@ Section "Uninstall"
   Delete "$INSTDIR\Native-Themes.ps1"
   Delete "$INSTDIR\Launch-Native.ps1"
   Delete "$INSTDIR\native-user.css"
-  ; Keep native-theme-settings.json for reinstall; never touch Spotify/Spicetify files.
+  ; Keep native-theme-settings.json and native-wallpaper.jpg for reinstall; never touch Spotify/Spicetify files.
   Delete "$INSTDIR\Setup.ps1"
   Delete "$INSTDIR\Remove-Setup.ps1"
   Delete "$INSTDIR\installed-version.txt"

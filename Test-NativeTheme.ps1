@@ -22,6 +22,34 @@ if($launch -notmatch 'Open-AfterdarkSpotify'){throw 'Native launcher missing'}
 $css=Get-Content -LiteralPath (Join-Path $root 'native-user.css') -Raw
 if($css -match 'url\(|@import|display\s*:\s*none|visibility\s*:\s*hidden'){throw 'Unsafe CSS'}
 Write-Host 'Native palette validation, 250 themes, original-theme fallback and edition isolation passed.'
+
+# Validate migration, safe JSON values and generated native styles.
+$old=Get-AfterdarkThemeState ([pscustomobject]@{theme='004';icon='005';custom=[pscustomobject]@{accent='#ff0044'}}) $catalog
+if($old.theme -ne '004' -or $old.glassMode -ne 'gaming-hub' -or $old.background -ne 'gradient' -or $old.wallpaperDim -ne 40){throw 'Migration of native theme settings failed'}
+$invalid=Get-AfterdarkThemeState ([pscustomobject]@{glassMode='url(evil)';background='file://private';wallpaperDim=999}) $catalog
+if($invalid.glassMode -ne 'gaming-hub' -or $invalid.background -ne 'gradient' -or $invalid.wallpaperDim -ne 80){throw 'Glass setting validation failed'}
+$template=Get-Content -LiteralPath (Join-Path $root 'native-user.css') -Raw
+$fixture=Join-Path $PSScriptRoot 'dist/native-css-fixture'
+New-Item -ItemType Directory -Path $fixture -Force | Out-Null
+$p=Get-AfterdarkNativePalette $old $catalog
+foreach($mode in @('clear','gaming-hub','frosted','solid')){
+    $old.glassMode=$mode;$old.background='gradient'
+    $rendered=ConvertTo-AfterdarkGlassCss $p $old $template $e.ThemeFolder
+    $a=Get-AfterdarkGlassValues $mode
+    $value=$a.Surface.ToString('0.00',[Globalization.CultureInfo]::InvariantCulture)
+    if(-not ($rendered -match ('--ad-glass-main: rgba\(\d+,\d+,\d+,'+[regex]::Escape($value)+'\)'))){throw "Invalid opacity for $mode"}
+    if($rendered -match 'https?://|file:|url\('){throw 'Gradient must be fully local'}
+    [IO.File]::WriteAllText((Join-Path $fixture ($mode+'.css')),$rendered,[Text.Encoding]::UTF8)
+}
+$old.background='wallpaper';$old.glassMode='gaming-hub'
+$rendered=ConvertTo-AfterdarkGlassCss $p $old $template $e.ThemeFolder
+$name=Get-AfterdarkWallpaperAssetName $e.ThemeFolder
+if(-not $rendered.Contains(('url("./afterdark-wallpapers/'+$name+'")')) -or $rendered -match 'https?://|file:|[A-Za-z]:\\'){throw 'Wallpaper resource path is not safely relative'}
+[IO.File]::WriteAllText((Join-Path $fixture 'wallpaper.css'),$rendered,[Text.Encoding]::UTF8)
+Write-Host 'All native glass modes, wallpaper dimming, migration and relative resource paths validated.'
+
 # Exercise the actual native theme studio with packaged assets without opening Spotify.
 & (Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe') -NoLogo -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $root 'Native-Themes.ps1') -SelfTest
 if($LASTEXITCODE -ne 0){throw 'Native theme studio failed to initialize.'}
+& (Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe') -NoLogo -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'tests/Test-NativeWallpaper.ps1')
+if($LASTEXITCODE -ne 0){throw 'Native 4K wallpaper test failed.'}
