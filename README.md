@@ -1,12 +1,12 @@
 # Afterdark Spotify
  
 Unofficial Afterdark customization for Spotify on Windows 11 (Spicetify).
-**v1.0.2** — 70 gaming themes, 50 F1 themes, 250 palettes and 250 original icons. 
+**v1.0.3** — 70 gaming themes, 50 F1 themes, 250 palettes and 250 original icons. 
 No streaming or subscription bypass. Graphics are original fan-inspired artwork. No affiliation with Spotify, Netflix or game/racing brands.
 
 ## Installation
 
-Download the **Setup.exe** from [Releases](../../releases) and run it. The ZIP remains available for manual installation. Windows installers are unsigned. The setup fetches missing Spotify/Spicetify prerequisites through Windows Package Manager; fresh Spotify sign-in requires the user. Follow [the package instructions](package/README.txt).
+Download the **Setup.exe** from [Releases](../../releases) and run it. The ZIP remains available for manual installation. Windows installers are unsigned. The setup fetches missing Spotify/Spicetify prerequisites through Windows Package Manager; fresh Spotify sign-in requires the user. If Microsoft Store Spotify is installed, setup offers to remove it for the current Windows user before installing the standalone client; this requires confirmation and may remove local downloads/settings. Background updates never remove Spotify. Follow [the package instructions](package/README.txt).
 
 ## Build from source
 

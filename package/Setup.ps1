@@ -19,12 +19,25 @@ function Ask-Continue([string]$Text) {
     $answer = Read-Host "$Text [Y/N]"
     if ($answer -notmatch '^(y|yes)$') { throw 'Installation cancelled by user.' }
 }
+function Close-Spotify {
+    if (Get-Process -Name Spotify -ErrorAction SilentlyContinue) {
+        Get-Process -Name Spotify -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -NE 0 | ForEach-Object { [void]$_.CloseMainWindow() }
+        Start-Sleep -Seconds 3
+    }
+    if (Get-Process -Name Spotify -ErrorAction SilentlyContinue) {
+        Write-Host 'Close Spotify completely (including the tray icon if enabled).'
+        Read-Host 'Press Enter once Spotify has closed' | Out-Null
+        if (Get-Process -Name Spotify -ErrorAction SilentlyContinue) { throw 'Spotify is still running. Close it completely and rerun setup.' }
+    }
+}
 try {
     Write-Host "Afterdark Spotify $edition | setup" -ForegroundColor Cyan
     $shared = Join-Path $env:LOCALAPPDATA 'AfterdarkSpotify'
     $marker = Join-Path $shared 'edition.txt'
     $existing = Join-Path $env:APPDATA 'spicetify\Extensions\afterdark.js'
+    $spotify = Join-Path $env:APPDATA 'Spotify\Spotify.exe'
     if ($AutoUpdate) {
+        if ((Get-AppxPackage -Name SpotifyAB.SpotifyMusic -ErrorAction Stop) -or -not (Test-Path -LiteralPath $spotify)) { throw 'Standalone Spotify required; run interactive Afterdark setup. No Spotify installation was changed.' }
         if (-not (Test-Path -LiteralPath $marker) -or (Get-Content -LiteralPath $marker -Raw).Trim() -ne $edition) { throw 'This Spotify edition is not active.' }
         if (Get-Process -Name Spotify -ErrorAction SilentlyContinue) { throw 'Spotify is running; update deferred.' }
         if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'installed-version.txt'))) { throw 'Automatic update requires an existing installation.' }
@@ -39,13 +52,27 @@ try {
         $old = if (Test-Path -LiteralPath $marker) {(Get-Content -LiteralPath $marker -Raw).Trim()} else {'previous/unknown edition'}
         if ($old -ne $edition) { Ask-Continue "Replace the installed Afterdark Spotify extension ($old) with $edition? Your Spotify account is unchanged." }
     }
-    $spotify = Join-Path $env:APPDATA 'Spotify\Spotify.exe'
+    $storeSpotify = @(Get-AppxPackage -Name SpotifyAB.SpotifyMusic -ErrorAction Stop)
+    if ($storeSpotify.Count -gt 0) {
+        if (-not (Test-Path -LiteralPath $spotify) -and -not (Get-Command winget.exe -ErrorAction SilentlyContinue)) {
+            throw 'Windows Package Manager is required to migrate Spotify. Install or update App Installer first. Store Spotify was not removed.'
+        }
+        Write-Host 'Spotify from the Microsoft Store conflicts with the standalone Spotify installer.' -ForegroundColor Yellow
+        Write-Host 'Your Spotify account and cloud playlists remain; local downloads/settings may be removed and you may need to sign in again.'
+        Ask-Continue 'Remove Microsoft Store Spotify for this Windows user and use the standalone Spotify client instead?'
+        Close-Spotify
+        foreach ($package in $storeSpotify) {
+            Remove-AppxPackage -Package $package.PackageFullName -ErrorAction Stop
+        }
+        if (Get-AppxPackage -Name SpotifyAB.SpotifyMusic -ErrorAction Stop) {
+            throw 'Store Spotify is still installed. Remove it in Settings > Apps > Installed apps, then run setup again.'
+        }
+    }
     $freshSpotify = -not (Test-Path -LiteralPath $spotify)
     if ($freshSpotify) {
-        if (Get-AppxPackage -Name SpotifyAB.SpotifyMusic -ErrorAction SilentlyContinue) {
-            Ask-Continue 'The Microsoft Store Spotify app is installed. Continue by installing the standalone Spotify app as well? The Store installation will NOT be removed.'
+        try { Install-Prerequisite 'Spotify.Spotify' } catch {
+            throw "Spotify installation failed: $_. Download the standalone client from https://www.spotify.com/download/windows/ or restore the Store app from Microsoft Store, then retry setup."
         }
-        Install-Prerequisite 'Spotify.Spotify'
         if (-not (Test-Path -LiteralPath $spotify)) { throw 'Standalone Spotify was not found in the usual per-user folder after installation. Install it from spotify.com/download/windows and retry.' }
     }
     $prefs = Join-Path $env:APPDATA 'Spotify\prefs'
@@ -60,15 +87,7 @@ try {
         Install-Prerequisite 'Spicetify.Spicetify'
         if (-not (Get-Command spicetify -ErrorAction SilentlyContinue)) { throw 'Spicetify is installed but not on PATH yet. Reopen setup after signing out/in to Windows.' }
     }
-    if (Get-Process -Name Spotify -ErrorAction SilentlyContinue) {
-        Get-Process -Name Spotify -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -NE 0 | ForEach-Object { [void]$_.CloseMainWindow() }
-        Start-Sleep -Seconds 3
-    }
-    if (Get-Process -Name Spotify -ErrorAction SilentlyContinue) {
-        Write-Host 'Close Spotify completely (including the tray icon if enabled).'
-        Read-Host 'Press Enter once Spotify has closed' | Out-Null
-        if (Get-Process -Name Spotify -ErrorAction SilentlyContinue) { throw 'Spotify is still running. Close it completely and rerun setup.' }
-    }
+    Close-Spotify
     & (Join-Path $PSScriptRoot 'Install.ps1')
     New-Item -ItemType Directory -Force -Path $shared | Out-Null
     Set-Content -LiteralPath $marker -Value $edition -Encoding ASCII

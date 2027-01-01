@@ -3,7 +3,7 @@ Full Gaming + Formula 1 edition | Unofficial appearance extension
 
 AUTOMATIC WINDOWS SETUP
 Download the separate Setup.exe from GitHub Releases and run it. It is an unsigned, per-user installer: inspect the source and only run if you trust it. The existing ZIP is still available for manual installation.
-Setup installs the standalone Spotify client and Spicetify through Windows Package Manager if missing, installs Afterdark, creates a desktop shortcut and starts Spotify. You may need to sign in to Spotify, confirm package-manager prompts or close Spotify when asked. Both Spotify editions share the same extension; changing edition replaces it. No other existing Spotify installation is removed.
+Setup installs the standalone Spotify client and Spicetify through Windows Package Manager if missing, installs Afterdark, creates a desktop shortcut and starts Spotify. You may need to sign in to Spotify, confirm package-manager prompts or close Spotify when asked. Both Spotify editions share the same extension; changing edition replaces it. If Microsoft Store Spotify is installed, setup asks permission to remove it for the current Windows user before installing the standalone client. Declining cancels setup without removing Spotify. Your Spotify account and cloud playlists remain; local downloads/settings may be removed and you may need to sign in again. Silent updates never remove Spotify.
 
 WHAT'S INSIDE
 250 independently selectable colour palettes and 250 matching original icon designs.
