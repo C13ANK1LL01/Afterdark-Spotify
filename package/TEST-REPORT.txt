@@ -1,1 +1,1 @@
-Static validation: 250 unique palettes and icon designs, settings/import/export logic, extension manifest/resources, tab activation and installer safety checks. Windows installation, Chrome profile behaviour, Spotify web playback and CPU/RAM performance not live-tested.
+Build-time checks: 250 unique palettes and ICO designs, edition split, C# compilation, native self-test for settings/URI/session isolation, updater verifier, NSIS installer. Live Spotify session and memory benchmarks not verified.

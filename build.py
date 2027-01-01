@@ -1,35 +1,20 @@
-import shutil, json, hashlib, subprocess, zipfile
 from pathlib import Path
 from PIL import Image
-import catalog
-
+import catalog, json, hashlib, shutil
 root=Path(__file__).resolve().parent
-dist=root/"dist"
-out=dist/'spotify-web'
+out=root/'native'/'assets'
 if out.exists(): shutil.rmtree(out)
-shutil.copytree(root/"package",out)
-(out/"release-version.txt").write_text((root/"VERSION").read_text().strip()+"\n")
-catalog.make(out,'spotify')
-for batch in out.glob("*.cmd"):
-    batch.write_bytes(batch.read_bytes().replace(b"\r\n",b"\n").replace(b"\n",b"\r\n"))
-src=root/"src"
-for file in ["core.js","studio.js","studio.css"]:shutil.copy(src/file,out/file)
-(out/"studio-inline.js").write_text("globalThis.AD_STUDIO_CSS="+json.dumps((src/"studio.css").read_text())+";\n")
-shutil.copy(out/"icons/221.png",out/"icons/default.png")
-manifest=json.loads((out/"manifest.json").read_text())
-manifest["version"]=(root/"VERSION").read_text().strip()
-(out/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
-for f in out.glob("*.js"):subprocess.run(["node","--check",str(f)],check=True)
-subprocess.run(["node",str(root/"test.js")],check=True)
-files=[f for f in (out/"icons").glob("*.png") if f.stem.isdigit()]
-assert len(list((out/"icons").glob("*.ico")))==250
+icons=out/'icons';icons.mkdir(parents=True)
+items=catalog.catalog()
+assert len(items)==len({t['id'] for t in items})==len({t['name'] for t in items})==len({tuple(t['colors']) for t in items})==250
+assert sum(t['category']=='Formula 1' for t in items)==50
+assert sum(t['category']=='Gaming' for t in items)==70
+for t in items:
+    catalog.icon(t,'spotify',128).save(icons/(t['id']+'.ico'),sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128)])
+files=list(icons.glob('*.ico'))
 assert len(files)==len({hashlib.sha256(f.read_bytes()).hexdigest() for f in files})==250
 for f in files:
-    with Image.open(f) as im:im.verify()
-version=(root/"VERSION").read_text().strip()
-target=dist/f"Afterdark-Spotify-{version}-Chrome.zip"
-with zipfile.ZipFile(target,"w",zipfile.ZIP_DEFLATED,compresslevel=6) as z:
-    for f in sorted(out.rglob("*")):
-        if f.is_file():z.write(f,f.relative_to(out))
-with zipfile.ZipFile(target) as z:assert z.testzip() is None
-print(target)
+    with Image.open(f) as im: im.verify()
+(out/'catalog.json').write_text(json.dumps(items,separators=(',',':')),encoding='utf-8')
+(out/'edition.txt').write_text('Full\n')
+print('Validated 250 native themes and ICO designs, including edition split.')
