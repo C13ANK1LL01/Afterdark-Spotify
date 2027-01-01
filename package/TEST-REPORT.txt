@@ -1,1 +1,1 @@
-Windows build: native self-test, catalogue and updater checks, layout geometry checks at compact/desktop/wide sizes, and real WinForms preview renders. Live Spotify playback and thumbnail retrieval on a user PC are not verified.
+Local checks: 250 unique palettes/icons per edition, manifest, settings validation and JS syntax passed. Browser runtime was not installed locally. CI validates a Chromium fixture, Windows scripting, updater and installer before release. Live Windows Spotify streaming and RAM are not benchmarked.

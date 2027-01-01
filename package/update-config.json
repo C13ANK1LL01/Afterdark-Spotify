@@ -1,6 +1,6 @@
 {
   "repo": "Afterdark-Spotify",
   "task": "AfterdarkSpotifyNative-Updater",
-  "process": "AfterdarkSpotifyNative",
+  "process": "chrome",
   "edition": "Full"
 }

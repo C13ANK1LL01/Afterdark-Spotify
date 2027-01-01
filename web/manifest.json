@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "Afterdark Spotify Desktop Themes",
+  "version": "4.0.0",
+  "description": "Optional locally installed Afterdark theme studio for the official Spotify web player. No playback modification.",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_title": "Afterdark Spotify Themes",
+    "default_icon": {
+      "128": "icons/default.png"
+    },
+    "default_popup": "popup.html"
+  },
+  "icons": {
+    "128": "icons/default.png"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "options_page": "studio.html",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://open.spotify.com/*"
+      ],
+      "run_at": "document_start",
+      "js": [
+        "catalog.js",
+        "core.js",
+        "studio.js",
+        "studio-inline.js",
+        "content.js"
+      ]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icons/*.png"
+      ],
+      "matches": [
+        "https://open.spotify.com/*"
+      ]
+    }
+  ]
+}
