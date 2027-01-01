@@ -1,4 +1,4 @@
-Afterdark v1.0.0 — validation results
+Afterdark v1.0.1 — validation results
 PASS: JavaScript syntax checked using Node.js.
 PASS: 250 unique catalogue names, IDs and palette values.
 PASS: 250 distinct decodable icon files.
@@ -6,3 +6,5 @@ PASS: defaults, category counts, settings sanitisation, favourites deduplication
 PASS: installer, uninstall and shortcut scripts included; Windows execution not tested.
 PASS: full package contains 50 Formula 1 entries.
 NOT TESTED: real Windows/Spicetify client integration; live Netflix, browser UI and DRM/playback; user-account functionality; actual CPU/RAM/startup gains. Local Chromium executable was unavailable.
+
+NEW: NSIS installer built and PE header verified by CI. Installer execution, browser approval, Spotify/Spicetify installation and live streaming on Windows still need testing.

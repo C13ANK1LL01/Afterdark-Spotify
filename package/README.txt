@@ -1,5 +1,9 @@
-AFTERDARK SPOTIFY 1.0.0 — WINDOWS 11
+AFTERDARK SPOTIFY 1.0.1 — WINDOWS 11
 Full Gaming + Formula 1 edition | Unofficial appearance extension
+
+AUTOMATIC WINDOWS SETUP
+Download the separate Setup.exe from GitHub Releases and run it. It is an unsigned, per-user installer: inspect the source and only run if you trust it. The existing ZIP is still available for manual installation.
+Setup installs the standalone Spotify client and Spicetify through Windows Package Manager if missing, installs Afterdark, creates a desktop shortcut and starts Spotify. You may need to sign in to Spotify, confirm package-manager prompts or close Spotify when asked. Both Spotify editions share the same extension; changing edition replaces it. No other existing Spotify installation is removed.
 
 WHAT'S INSIDE
 250 independently selectable colour palettes and 250 matching original icon designs.

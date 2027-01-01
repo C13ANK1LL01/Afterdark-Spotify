@@ -9,6 +9,8 @@ out=dist/'spotify'
 if out.exists(): shutil.rmtree(out)
 shutil.copytree(root/"package",out)
 catalog.make(out,'spotify')
+for batch in out.glob("*.cmd"):
+    batch.write_bytes(batch.read_bytes().replace(b"\r\n",b"\n").replace(b"\n",b"\r\n"))
 src=root/"src"
 if 'spotify'=="spotify":
     parts=[(out/"catalog.js").read_text(),(src/"core.js").read_text(),(src/"studio.js").read_text(),
