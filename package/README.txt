@@ -1,9 +1,9 @@
-# Afterdark Spotify Native v3.0.1
+# Afterdark Spotify Native v3.0.2
 
 Independent Windows 11 x64 desktop companion built with C# / .NET WinForms. No browser wrapper, extension, Electron, Chrome, Spicetify, Spotify account credentials, or modification to normal Spotify. Normal Spotify (Store or standalone) is the playback engine. Uses Windows System Media Transport Controls to read the official Spotify session and send only supported media commands. No audio is extracted, captured, downloaded, or altered.
 
 ## Install
-1. Download this edition's v3.0.1 Setup.exe from Releases and run it. This is a new native install, not a silent migration from v1/v2. The installer uses a separate per-user folder and creates a **Afterdark Spotify Native** desktop shortcut. Spotify itself is not installed, removed, or patched.
+1. Download this edition's v3.0.2 Setup.exe from Releases and run it. This is a new native install, not a silent migration from v1/v2. The installer uses a separate per-user folder and creates a **Afterdark Spotify Native** desktop shortcut. Spotify itself is not installed, removed, or patched.
 2. Open normal Spotify and sign in there, then start a song. Minimize the official client if you like. Open Afterdark from its Native desktop shortcut. If no session appears, click Open Spotify or Refresh session. Spotify must expose its Windows media session.
 3. The companion shows title, artist, album and timeline when available; play/pause, next, previous and seek are enabled only when supported by the official session. Library browsing, search, playlists and account management remain in official Spotify; paste an official Spotify content link in Afterdark to open it in the client.
 4. Theme studio: 250 palettes and 250 original ICO designs (70 gaming, 50 Formula 1), preview, category/search, favourites, custom colours, import/export JSON, restore defaults, and optional desktop icon update. Responsive two-column player, native sidebar and custom controls, album artwork from the active Spotify session (if available), no interface animations. Prior settings can be imported from a compatible JSON export.

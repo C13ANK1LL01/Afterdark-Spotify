@@ -217,8 +217,8 @@ internal sealed class PlayerForm : Form
     readonly Catalog catalog;
     Preferences prefs;
     readonly Panel sidebar=new(){Tag="surface"},content=new(),pageHost=new(),player=new(),studio=new(),playerCard=new(){Tag="surface"};
-    readonly Label brand=new(){Text="AFTERDARK",Font=new Font("Segoe UI",21,FontStyle.Bold),AutoEllipsis=true},brandSub=new(){Text=Program.Gaming?"GAMING EDITION":"MUSIC PLAYER",Font=new Font("Segoe UI",10,FontStyle.Bold),Tag="muted"};
-    readonly Label pageTitle=new(){Text="Now playing",Font=new Font("Segoe UI",27,FontStyle.Bold),AutoEllipsis=true};
+    readonly Label brand=new(){Text="AFTERDARK",Font=new Font("Segoe UI",15,FontStyle.Bold),AutoEllipsis=true},brandSub=new(){Text=Program.Gaming?"GAMING EDITION":"MUSIC PLAYER",Font=new Font("Segoe UI",9,FontStyle.Bold),Tag="muted"};
+    readonly Label pageTitle=new(){Text="Now playing",Font=new Font("Segoe UI",27,FontStyle.Bold),AutoEllipsis=true,UseMnemonic=false};
     readonly SoftButton navPlayer=new(){Text="Now playing"},navStudio=new(){Text="Themes & icons"},navSpotify=new(){Text="Open Spotify"},navLink=new(){Text="Open music link"},navRam=new(){Text="Measure RAM"};
     readonly Label status=new(){AutoEllipsis=true,Font=new Font("Segoe UI",11),Tag="muted"};
     readonly Label track=new(){Font=new Font("Segoe UI",29,FontStyle.Bold),AutoEllipsis=true,Text="No active Spotify session"};
@@ -325,9 +325,21 @@ internal sealed class PlayerForm : Form
         Directory.CreateDirectory(dir);track.Text="Midnight listening session";artist.Text="Demo artist";album.Text="Demo album";status.Text="Design preview · no live Spotify session";play.Text="Play";play.Enabled=true;previous.Enabled=next.Enabled=true;seek.Value=420;timelineLabel.Text="1:42 / 4:03";
         Show();foreach(var (size,label) in new[]{(new Size(1000,650),"compact"),(new Size(1200,760),"desktop"),(new Size(1700,980),"wide")}){
             ClientSize=size;SwitchPage(false);ArrangeShell();Application.DoEvents();ValidateLayout();
-            using var b=new Bitmap(ClientSize.Width,ClientSize.Height);DrawToBitmap(b,new Rectangle(Point.Empty,ClientSize));b.Save(Path.Combine(dir,"player-"+label+".png"));
+            CaptureClient(Path.Combine(dir,"player-"+label+".png"));
         }
-        ClientSize=new Size(1200,760);SwitchPage(true);ArrangeShell();Application.DoEvents();using(var b=new Bitmap(ClientSize.Width,ClientSize.Height)){DrawToBitmap(b,new Rectangle(Point.Empty,ClientSize));b.Save(Path.Combine(dir,"theme-studio.png"));}Hide();
+        ClientSize=new Size(1200,760);SwitchPage(true);ArrangeShell();Application.DoEvents();CaptureClient(Path.Combine(dir,"theme-studio.png"));Hide();
+    }
+    void CaptureClient(string file)
+    {
+        using var b=new Bitmap(ClientSize.Width,ClientSize.Height);
+        using(var g=Graphics.FromImage(b))g.Clear(BackColor);
+        foreach(var panel in new[]{sidebar,content})
+        {
+            using var part=new Bitmap(panel.Width,panel.Height);
+            panel.DrawToBitmap(part,new Rectangle(Point.Empty,panel.Size));
+            using var g=Graphics.FromImage(b);g.DrawImageUnscaled(part,panel.Location);
+        }
+        b.Save(file);
     }
     void ValidateLayout()
     {
@@ -366,7 +378,7 @@ internal sealed class PlayerForm : Form
         var t=list.SelectedItem as Theme;
         previewName.Text=t==null?"No matching designs":t.Name+"  #"+t.Id+(Favs.Contains(t.Id)?"  ★":"");
         for(int i=0;i<4;i++)swatches[i].BackColor=t==null?Color.DimGray:ColorTranslator.FromHtml(t.Colors[i]);
-        var old=iconPreview.Image;iconPreview.Image=null;old?.Dispose();
+        iconPreview.Visible=Icons;var old=iconPreview.Image;iconPreview.Image=null;old?.Dispose();
         if(t!=null&&Icons){try{using var icon=new Icon(catalog.IconPath(t.Id),64,64);iconPreview.Image=icon.ToBitmap();}catch{}}
     }
     void Pick(){if(list.SelectedItem is not Theme t)return;if(Icons)prefs.Icon=t.Id;else{prefs.Theme=t.Id;prefs.Enabled=true;prefs.Custom.Clear();}Commit(t.Name+" applied.");}
