@@ -1,1 +1,1 @@
-Build-time checks: 250 unique palettes and ICO designs, edition split, C# compilation, native self-test for settings/URI/session isolation, updater verifier, NSIS installer. Live Spotify session and memory benchmarks not verified.
+Windows build: native self-test, catalogue and updater checks, layout geometry checks at compact/desktop/wide sizes, and real WinForms preview renders. Live Spotify playback and thumbnail retrieval on a user PC are not verified.
