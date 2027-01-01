@@ -297,7 +297,7 @@ $apply.Add_Click({
             if([System.Windows.Forms.MessageBox]::Show('Native themes require the optional Spicetify CLI. Open its official setup instructions? Spotify itself still works without it.',$edition.Name,'YesNo','Information') -eq 'Yes'){Start-Process 'https://spicetify.app/docs/getting-started'}
             return
         }
-        $warning='Spicetify is an unofficial visual customisation tool. Applying may restart Spotify. Both Afterdark editions share the installed Spotify client, so this theme will also appear in the other edition. Your chosen wallpaper is copied into Spotify's local theme resources. No audio settings, downloads or accounts are changed. Apply now?'
+        $warning='Spicetify is an unofficial visual customisation tool. Applying may restart Spotify. Both Afterdark editions share the installed Spotify client, so this theme will also appear in the other edition. Your chosen wallpaper is copied into local Spotify theme resources. No audio settings, downloads or accounts are changed. Apply now?'
         if([System.Windows.Forms.MessageBox]::Show($warning,$edition.Name,'YesNo','Question') -ne 'Yes'){return}
         $form.UseWaitCursor=$true;$apply.Enabled=$false;$status.Text='Applying cosmetic theme...';$form.Refresh()
         [void](Set-AfterdarkSpotifyTheme $PSScriptRoot $script:state $catalog)
