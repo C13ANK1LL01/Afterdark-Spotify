@@ -5,7 +5,7 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 $edition=Get-AfterdarkEdition $PSScriptRoot
-$catalog=@(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'icon-index.json') -Raw -Encoding UTF8 | ConvertFrom-Json)
+$catalog=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'icon-index.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 if($catalog.Count -ne 250){throw 'Theme catalog is missing or incomplete.'}
 $statePath=Join-Path $PSScriptRoot 'native-theme-settings.json'
 $old=$null
