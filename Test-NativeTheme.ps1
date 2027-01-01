@@ -39,13 +39,13 @@ foreach($mode in @('clear','gaming-hub','frosted','solid')){
     $value=$a.Surface.ToString('0.00',[Globalization.CultureInfo]::InvariantCulture)
     if(-not ($rendered -match ('--ad-glass-main: rgba\(\d+,\d+,\d+,'+[regex]::Escape($value)+'\)'))){throw "Invalid opacity for $mode"}
     if($rendered -match 'https?://|file:|url\('){throw 'Gradient must be fully local'}
-    [IO.File]::WriteAllText((Join-Path $fixture ($mode+'.css')),$rendered,[Text.Encoding]::UTF8)
+    [IO.File]::WriteAllText((Join-Path $fixture ($mode+'.css')),$rendered,[Text.Encoding]::ASCII)
 }
 $old.background='wallpaper';$old.glassMode='gaming-hub'
 $rendered=ConvertTo-AfterdarkGlassCss $p $old $template $e.ThemeFolder
 $name=Get-AfterdarkWallpaperAssetName $e.ThemeFolder
 if(-not $rendered.Contains(('url("./afterdark-wallpapers/'+$name+'")')) -or $rendered -match 'https?://|file:|[A-Za-z]:\\'){throw 'Wallpaper resource path is not safely relative'}
-[IO.File]::WriteAllText((Join-Path $fixture 'wallpaper.css'),$rendered,[Text.Encoding]::UTF8)
+[IO.File]::WriteAllText((Join-Path $fixture 'wallpaper.css'),$rendered,[Text.Encoding]::ASCII)
 Write-Host 'All native glass modes, wallpaper dimming, migration and relative resource paths validated.'
 
 # Exercise the actual native theme studio with packaged assets without opening Spotify.
