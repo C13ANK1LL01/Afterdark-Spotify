@@ -1,4 +1,4 @@
-AFTERDARK SPOTIFY 1.0.1 — WINDOWS 11
+AFTERDARK SPOTIFY 1.0.2 — WINDOWS 11
 Full Gaming + Formula 1 edition | Unofficial appearance extension
 
 AUTOMATIC WINDOWS SETUP
@@ -48,3 +48,6 @@ Both Spotify editions use the same extension filename and settings. Install just
 PRIVACY
 No account password, remote server, telemetry or subscription bypass. Settings are local to your Spotify profile; subscriptions and playback remain the service's responsibility.
 All names of games, racing teams and services are descriptive references. Afterdark is not affiliated with them.
+
+AUTOMATIC UPDATES
+The Setup.exe registers a per-user scheduled task (at logon and every four hours). It checks only this public project's GitHub releases, including prereleases, and verifies the exact installer URL and SHA-256 asset digest before running a quiet update. Updates wait until the associated application is closed. Open Check-For-Updates.cmd to check now, or Enable/Disable-Auto-Updates.cmd to control the task. Details: update.log in the installed folder. If task registration fails, use Enable-Auto-Updates.cmd to retry. Unsigned installers are not code-signed. Live Windows task/updater testing is still needed.

@@ -13,6 +13,7 @@ try {
     } else {
         Write-Host 'The active Spotify edition does not match this installer. Leaving the active extension untouched.'
     }
+    & (Join-Path $PSScriptRoot 'UpdateTask.ps1') -Mode Remove
     exit 0
 } catch {
     Write-Host $_.Exception.Message -ForegroundColor Red

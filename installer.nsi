@@ -31,18 +31,29 @@ FunctionEnd
 Section "Install"
   SetShellVarContext current
   SetOutPath "$INSTDIR"
+  IfSilent 0 ready
+  IfFileExists "$INSTDIR\installed-version.txt" ready
+  SetErrorLevel 1
+  Abort
+  ready:
   File /r "dist/spotify/*"
+  StrCpy $1 ""
+  StrCpy $2 ""
+  IfSilent 0 +3
+  StrCpy $1 "-AutoUpdate"
+  StrCpy $2 "-WindowStyle Hidden -NonInteractive"
   StrCpy $0 1
   ClearErrors
   ${If} ${RunningX64}
-    ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\Setup.ps1"' $0
+    ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass $2 -File "$INSTDIR\Setup.ps1" $1' $0
   ${Else}
-    ExecWait '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\Setup.ps1"' $0
+    ExecWait '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass $2 -File "$INSTDIR\Setup.ps1" $1' $0
   ${EndIf}
   ${If} ${Errors}
     StrCpy $0 1
   ${EndIf}
   ${If} $0 != 0
+    IfSilent +2 0
     MessageBox MB_ICONSTOP "Setup did not complete. Please review the console output and try again."
     SetErrorLevel 1
     Abort
@@ -56,6 +67,7 @@ Section "Install"
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AfterdarkSpotify" "NoModify" 1
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AfterdarkSpotify" "NoRepair" 1
   CreateDirectory "$SMPROGRAMS\Afterdark"
+  CreateShortCut "$SMPROGRAMS\Afterdark\Afterdark Spotify - Check for Updates.lnk" "$INSTDIR\Check-For-Updates.cmd"
   CreateShortCut "$SMPROGRAMS\Afterdark\Afterdark Spotify - Setup.lnk" "$INSTDIR\Setup.cmd"
   CreateShortCut "$SMPROGRAMS\Afterdark\Afterdark Spotify - Readme.lnk" "$INSTDIR\README.txt"
 SectionEnd
@@ -78,6 +90,7 @@ Section "Uninstall"
   ${EndIf}
   Delete "$SMPROGRAMS\Afterdark\Afterdark Spotify - Setup.lnk"
   Delete "$SMPROGRAMS\Afterdark\Afterdark Spotify - Readme.lnk"
+  Delete "$SMPROGRAMS\Afterdark\Afterdark Spotify - Check for Updates.lnk"
   RMDir "$SMPROGRAMS\Afterdark"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AfterdarkSpotify"
   Delete "$INSTDIR\Install.cmd"
@@ -345,6 +358,16 @@ Section "Uninstall"
   Delete "$INSTDIR\icons\249.ico"
   Delete "$INSTDIR\icons\250.ico"
   RMDir "$INSTDIR\icons"
+  Delete "$INSTDIR\AutoUpdate.ps1"
+  Delete "$INSTDIR\UpdateCore.ps1"
+  Delete "$INSTDIR\UpdateTask.ps1"
+  Delete "$INSTDIR\update-config.json"
+  Delete "$INSTDIR\release-version.txt"
+  Delete "$INSTDIR\installed-version.txt"
+  Delete "$INSTDIR\Check-For-Updates.cmd"
+  Delete "$INSTDIR\Enable-Auto-Updates.cmd"
+  Delete "$INSTDIR\Disable-Auto-Updates.cmd"
+  Delete "$INSTDIR\update.log"
   Delete "$INSTDIR\Uninstall-Afterdark.exe"
   RMDir "$INSTDIR"
 SectionEnd

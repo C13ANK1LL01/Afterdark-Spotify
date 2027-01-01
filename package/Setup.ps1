@@ -1,3 +1,4 @@
+param([switch]$AutoUpdate)
 $ErrorActionPreference = 'Stop'
 $edition = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'edition.txt') -Raw).Trim()
 function Refresh-Path {
@@ -23,6 +24,17 @@ try {
     $shared = Join-Path $env:LOCALAPPDATA 'AfterdarkSpotify'
     $marker = Join-Path $shared 'edition.txt'
     $existing = Join-Path $env:APPDATA 'spicetify\Extensions\afterdark.js'
+    if ($AutoUpdate) {
+        if (-not (Test-Path -LiteralPath $marker) -or (Get-Content -LiteralPath $marker -Raw).Trim() -ne $edition) { throw 'This Spotify edition is not active.' }
+        if (Get-Process -Name Spotify -ErrorAction SilentlyContinue) { throw 'Spotify is running; update deferred.' }
+        if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'installed-version.txt'))) { throw 'Automatic update requires an existing installation.' }
+        Refresh-Path
+        if (-not (Get-Command spicetify -ErrorAction SilentlyContinue)) { throw 'Spicetify is unavailable; run interactive setup.' }
+        & (Join-Path $PSScriptRoot 'Install.ps1')
+        $version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'release-version.txt') -Raw).Trim()
+        Set-Content -LiteralPath (Join-Path $PSScriptRoot 'installed-version.txt') -Value $version -Encoding ASCII
+        exit 0
+    }
     if (Test-Path -LiteralPath $existing) {
         $old = if (Test-Path -LiteralPath $marker) {(Get-Content -LiteralPath $marker -Raw).Trim()} else {'previous/unknown edition'}
         if ($old -ne $edition) { Ask-Continue "Replace the installed Afterdark Spotify extension ($old) with $edition? Your Spotify account is unchanged." }
@@ -61,12 +73,18 @@ try {
     New-Item -ItemType Directory -Force -Path $shared | Out-Null
     Set-Content -LiteralPath $marker -Value $edition -Encoding ASCII
     try { & (Join-Path $PSScriptRoot 'Set-Shortcut-Icon.ps1') -IconId 221 } catch { Write-Warning "Shortcut could not be created: $_" }
+
+    $version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'release-version.txt') -Raw).Trim()
+    Set-Content -LiteralPath (Join-Path $PSScriptRoot 'installed-version.txt') -Value $version -Encoding ASCII
+    if (-not $AutoUpdate) {
+        try { & (Join-Path $PSScriptRoot 'UpdateTask.ps1') -Mode Enable } catch { Write-Warning "Automatic updates could not be scheduled: $_. Use Enable-Auto-Updates.cmd to retry." }
+    }
     Start-Process -FilePath $spotify
     Write-Host 'Setup completed. Open the Afterdark studio in Spotify with Ctrl+Shift+D.' -ForegroundColor Green
     Start-Sleep -Seconds 2
     exit 0
 } catch {
     Write-Host $_.Exception.Message -ForegroundColor Red
-    Read-Host 'Press Enter to close setup' | Out-Null
+    if (-not $AutoUpdate) { Read-Host 'Press Enter to close setup' | Out-Null }
     exit 1
 }

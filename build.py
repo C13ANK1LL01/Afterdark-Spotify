@@ -8,6 +8,7 @@ dist=root/"dist"
 out=dist/'spotify'
 if out.exists(): shutil.rmtree(out)
 shutil.copytree(root/"package",out)
+(out/"release-version.txt").write_text((root/"VERSION").read_text().strip()+"\n")
 catalog.make(out,'spotify')
 for batch in out.glob("*.cmd"):
     batch.write_bytes(batch.read_bytes().replace(b"\r\n",b"\n").replace(b"\n",b"\r\n"))
