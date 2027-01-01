@@ -55,7 +55,9 @@ jobs:
         run: |
           $version=(Get-Content VERSION -Raw).Trim()
           $nsis=Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'NSIS\makensis.exe'
-          & $nsis "/DVERSION=$version" installer.nsi
+          $source=(Resolve-Path dist/native-package).Path
+          if (-not (Test-Path -LiteralPath (Join-Path $source "app"))) { throw "Native package missing" }
+          & $nsis "/DVERSION=$version" "/DSOURCE=$source" installer.nsi
           if ($LASTEXITCODE -ne 0) { throw 'NSIS build failed' }
           $setup="dist/Afterdark-Spotify-$version-Setup.exe"
           if ((Get-Item $setup).Length -gt 104857600) { throw 'Installer exceeds updater size limit' }

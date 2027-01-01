@@ -2,7 +2,7 @@ Unicode true
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 Name "Afterdark Spotify Native"
-OutFile "dist/Afterdark-Spotify-${VERSION}-Setup.exe"
+OutFile "dist\Afterdark-Spotify-${VERSION}-Setup.exe"
 InstallDir "$LOCALAPPDATA\Afterdark\SpotifyNative"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
@@ -39,7 +39,7 @@ Section "Install"
     Abort
   ${EndIf}
   SetOutPath "$INSTDIR"
-  File /r "dist/native-package/*"
+  File /r "${SOURCE}\*.*"
   StrCpy $1 ""
   IfSilent 0 +2
   StrCpy $1 "-AutoUpdate"

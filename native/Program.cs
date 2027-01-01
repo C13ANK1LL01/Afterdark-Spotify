@@ -285,14 +285,14 @@ internal sealed class PlayerForm : Form
             var sessions=manager.GetSessions().Where(s=>SpotifySession.IsSpotify(s.SourceAppUserModelId)).ToArray();
             var selected=sessions.FirstOrDefault(s=>s.GetPlaybackInfo().PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)??sessions.FirstOrDefault();
             if(!ReferenceEquals(selected,media)){Detach();media=selected;if(media!=null){media.MediaPropertiesChanged+=MediaChanged;media.PlaybackInfoChanged+=PlaybackChanged;media.TimelinePropertiesChanged+=TimelineChanged;}}
-            _=Refresh();
+            _=RefreshSession();
         }catch(Exception e){status.Text="Unable to read Spotify session: "+e.Message;}
     }
     void Detach(){if(media!=null){media.MediaPropertiesChanged-=MediaChanged;media.PlaybackInfoChanged-=PlaybackChanged;media.TimelinePropertiesChanged-=TimelineChanged;media=null;}}
-    void MediaChanged(GlobalSystemMediaTransportControlsSession sender,MediaPropertiesChangedEventArgs args)=>OnUi(()=>_ = Refresh());
+    void MediaChanged(GlobalSystemMediaTransportControlsSession sender,MediaPropertiesChangedEventArgs args)=>OnUi(()=>_ = RefreshSession());
     void PlaybackChanged(GlobalSystemMediaTransportControlsSession sender,PlaybackInfoChangedEventArgs args)=>OnUi(PlaybackState);
     void TimelineChanged(GlobalSystemMediaTransportControlsSession sender,TimelinePropertiesChangedEventArgs args)=>OnUi(ReadTimeline);
-    async Task Refresh()
+    async Task RefreshSession()
     {
         if(refreshing){refreshAgain=true;return;}refreshing=true;
         try{
@@ -301,7 +301,7 @@ internal sealed class PlayerForm : Form
             track.Text=string.IsNullOrWhiteSpace(props.Title)?"Spotify":props.Title;artist.Text=props.Artist??"";album.Text=props.AlbumTitle??"";
             status.Text="Connected to normal Spotify";PlaybackState();ReadTimeline();
         }catch(Exception e){status.Text="Spotify session unavailable: "+e.Message;}
-        finally{refreshing=false;if(refreshAgain){refreshAgain=false;_ = Refresh();}}
+        finally{refreshing=false;if(refreshAgain){refreshAgain=false;_ = RefreshSession();}}
     }
     void PlaybackState()
     {
