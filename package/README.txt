@@ -1,0 +1,46 @@
+AFTERDARK SPOTIFY 1.0.0 — WINDOWS 11
+Full Gaming + Formula 1 edition | Unofficial appearance extension
+
+WHAT'S INSIDE
+250 independently selectable colour palettes and 250 matching original icon designs.
+70 gaming, 50 Formula 1, 40 RGB/neon, 30 premium, 30 nature/space, 30 classic.
+The designs use original geometric audio-wave artwork and fan-inspired palettes, not official team/game logos.
+Graphite is the initial palette. Browse/search collections, preview, favourite, randomise, customize colours and export/import local JSON settings.
+
+INSTALL
+1. Extract this ZIP to a normal folder (do not run the scripts from inside the ZIP).
+2. Use the current official Spotify desktop client, preferably the installer from https://www.spotify.com/download/windows/ . Open it and sign in; let it initialize. The Microsoft Store package may not work with Spicetify.
+3. If Spicetify is not installed, open Windows Terminal and run:
+      winget install Spicetify.Spicetify
+   Close and reopen the terminal afterwards. Official instructions:
+      https://spicetify.app/docs/getting-started
+4. Close Spotify. Double-click Install.cmd. It runs the included local PowerShell script with execution-policy bypass only for that process; inspect the .ps1 files first if desired. It copies the extension and icons, then applies via Spicetify. It does not download or execute remote scripts itself. If Windows warns about an unsigned script, verify the source and only proceed if you trust it.
+5. Reopen Spotify. Select the Afterdark button near the lower right or press Ctrl+Shift+D.
+
+Manual install: copy afterdark.js into %APPDATA%\spicetify\Extensions\, then run:
+      spicetify config extensions afterdark.js
+      spicetify apply
+If the Spotify version requires a fresh backup, run spicetify backup apply.
+If Spicetify reports incompatibility with Spotify, wait for a compatible Spicetify update.
+The installer and uninstall scripts are untested on Windows in this environment.
+
+ICONS
+The studio changes the in-app Afterdark launcher icon independently of the palette.
+For a Windows desktop icon, use Set-Shortcut-Icon.cmd and enter the numeric icon ID shown on the icon card or in icon-index.json.
+The script creates an additional Afterdark Spotify desktop shortcut, launching the existing Spotify client.
+It does not replace the original app binary/icon or force taskbar icon changes; Windows may cache taskbar icons.
+
+PERFORMANCE
+Reduced interface motion is on by default. There are no polling timers, injected network calls, animated backgrounds, audio hooks, ad-blocking, or streaming changes.
+Only the selected palette is injected; studio cards are paginated in groups of 24; preview icons load on demand.
+This is not a replacement Spotify client or a measured speed boost. RAM, CPU, startup and playback performance have not been benchmarked. Spotify updates or other Spicetify mods may affect the styling.
+
+RESTORE / REMOVE
+Studio -> Restore defaults removes the Afterdark appearance and motion overrides, clears favourites and restores the launcher icon. It returns to the underlying Spotify/Spicetify appearance, which may include other themes.
+Uninstall.cmd disables only afterdark.js, reapplies Spicetify and removes the separate shortcut; icon files and local settings remain.
+For a fully unmodified Spotify installation, spicetify restore removes all Spicetify modifications (including unrelated ones), so use only if desired.
+Both Spotify editions use the same extension filename and settings. Install just one edition per Spotify profile; installing the other replaces it. Theme IDs 071–120 refer to different designs in the two editions, so exports are best used within the same edition.
+
+PRIVACY
+No account password, remote server, telemetry or subscription bypass. Settings are local to your Spotify profile; subscriptions and playback remain the service's responsibility.
+All names of games, racing teams and services are descriptive references. Afterdark is not affiliated with them.
