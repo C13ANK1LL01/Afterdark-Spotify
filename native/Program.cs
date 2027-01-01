@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using Windows.Storage.Streams;
@@ -171,9 +172,13 @@ internal sealed class SoftButton : Button
 internal sealed class SeekBar:Control
 {
     int value;bool moving;
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal int Maximum{get;set;}=1000;
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal int Value{get=>value;set{int v=Math.Clamp(value,0,Maximum);if(v!=this.value){this.value=v;Invalidate();}}}
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Color Accent{get;set;}=Color.MediumPurple;
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Color Rail{get;set;}=Color.DarkGray;
     public SeekBar(){SetStyle(ControlStyles.OptimizedDoubleBuffer|ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint,true);TabStop=true;AccessibleRole=AccessibleRole.Slider;AccessibleName="Playback position";Cursor=Cursors.Hand;}
     protected override void OnPaint(PaintEventArgs e)
@@ -191,6 +196,7 @@ internal sealed class SeekBar:Control
 internal sealed class CoverView:Control
 {
     Image? art;
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Color Accent{get;set;}=Color.MediumPurple;
     internal void SetImage(Image? image){var old=art;art=image;old?.Dispose();Invalidate();}
     public CoverView(){SetStyle(ControlStyles.OptimizedDoubleBuffer|ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint,true);AccessibleName="Album artwork";}
@@ -375,7 +381,7 @@ internal sealed class PlayerForm : Form
         for(int i=0;i<4;i++){using var b=new SolidBrush(ColorTranslator.FromHtml(t.Colors[i]));e.Graphics.FillRectangle(b,e.Bounds.X+9+i*10,e.Bounds.Y+9,10,e.Bounds.Height-18);}
         var fg=Catalog.Text(color);var title=new Rectangle(e.Bounds.X+60,e.Bounds.Y+3,Math.Max(1,e.Bounds.Width-68),25);
         TextRenderer.DrawText(e.Graphics,t.Name+(Favs.Contains(t.Id)?"  ★":""),list.Font,title,fg,TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
-        TextRenderer.DrawText(e.Graphics,t.Category,new Rectangle(title.X,e.Bounds.Y+25,title.Width,20),UiPaint.Mix(fg,color,.24),TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
+        TextRenderer.DrawText(e.Graphics,t.Category,list.Font,new Rectangle(title.X,e.Bounds.Y+25,title.Width,20),UiPaint.Mix(fg,color,.24),TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
     }
     void ApplyTheme()
     {
