@@ -15,13 +15,28 @@ function Get-AfterdarkDesktopArchitecture {
         default {throw 'This Windows architecture is not supported by the current Spotify replacement installer.'}
     }
 }
-function Get-AfterdarkSpotifyDownloadArguments {
-    param([string]$Directory,[ValidateSet('x64','arm64')][string]$Architecture)
-    if([string]::IsNullOrWhiteSpace($Directory) -or $Directory.Contains('"')){throw 'Invalid download folder.'}
-    @('download','--id','Spotify.Spotify','--exact','--source','winget','--scope','user','--architecture',$Architecture,'--download-directory',('"'+$Directory+'"'))
+function Get-AfterdarkSpotifyUrl {
+    param([ValidateSet('x64','arm64')][string]$Architecture)
+    if($Architecture -eq 'arm64'){return 'https://download.scdn.co/SpotifyFullSetupARM64.exe'}
+    return 'https://download.scdn.co/SpotifyFullSetupX64.exe'
 }
-function Get-AfterdarkSpotifyUninstallArguments {
-    @('uninstall','--id','Spotify.Spotify','--exact','--source','winget','--scope','user')
+function Install-AfterdarkDirectCli {
+    $arch=Get-AfterdarkDesktopArchitecture
+    $hash=if($arch -eq 'arm64'){'5ebd3dc13a0638fc2a1ddafa84c8d36d224803b0a6bb548e57538803ce93a196'}else{'061fe0fe3a40ec60d75b2236bc410d7129460a8fee41247826609cf9b97c8830'}
+    $dir=Join-Path $env:LOCALAPPDATA 'Afterdark\Spicetify'
+    $tmp=Join-Path $dir ([guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+    try{
+        $zip=Join-Path $tmp 'cli.zip'
+        $ProgressPreference='SilentlyContinue'
+        [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/spicetify/cli/releases/download/v2.47.0/spicetify-2.47.0-windows-$arch.zip" -OutFile $zip -TimeoutSec 180 -ErrorAction Stop
+        if((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine $hash){throw 'Spicetify checksum mismatch.'}
+        Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $tmp 'extract')
+        $target=Join-Path $dir 'spicetify.exe'
+        Move-Item -LiteralPath (Join-Path $tmp 'extract\spicetify.exe') -Destination $target -ErrorAction Stop
+        return $target
+    }finally{Remove-Item -LiteralPath $tmp -Force -Recurse -ErrorAction SilentlyContinue}
 }
 function Assert-AfterdarkSignedSpotifyInstaller {
     param([string]$Path)
@@ -34,25 +49,24 @@ function Assert-AfterdarkSignedSpotifyInstaller {
 }
 function Get-AfterdarkStagedSpotifyInstaller {
     param([string]$Directory)
-    $winget=Find-AfterdarkWinget
-    if(-not $winget){throw 'Windows Package Manager is unavailable. Existing Spotify was kept.'}
-    $arguments=Get-AfterdarkSpotifyDownloadArguments $Directory (Get-AfterdarkDesktopArchitecture)
-    $process=Start-Process -FilePath $winget -ArgumentList $arguments -Wait -PassThru -ErrorAction Stop
-    if($process.ExitCode -ne 0){throw "Official Spotify installer download failed (WinGet exit $($process.ExitCode)). Existing Spotify was kept."}
-    $files=@(Get-ChildItem -LiteralPath $Directory -Filter '*.exe' -File -Recurse)
-    if($files.Count -ne 1){throw 'Expected one official Spotify installer; existing Spotify was kept.'}
-    Assert-AfterdarkSignedSpotifyInstaller $files[0].FullName
-    return $files[0].FullName
+    $file=Join-Path $Directory 'SpotifySetup.exe'
+    $ProgressPreference='SilentlyContinue'
+    [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
+    Invoke-WebRequest -UseBasicParsing -Uri (Get-AfterdarkSpotifyUrl (Get-AfterdarkDesktopArchitecture)) -OutFile $file -TimeoutSec 600 -ErrorAction Stop
+    Assert-AfterdarkSignedSpotifyInstaller $file
+    return $file
 }
 function Test-AfterdarkSpotifyRunning {
     return [bool](Get-Process -Name Spotify -ErrorAction SilentlyContinue)
 }
 function Remove-AfterdarkDesktopSpotify {
     # Use Windows' registered uninstall mechanism, never recursive file deletion.
-    $winget=Find-AfterdarkWinget
-    if(-not $winget){throw 'Windows Package Manager is unavailable.'}
-    $p=Start-Process -FilePath $winget -ArgumentList (Get-AfterdarkSpotifyUninstallArguments) -Wait -PassThru -ErrorAction Stop
-    if($p.ExitCode -ne 0 -or (Find-AfterdarkSpotify)){throw "The old Spotify desktop client could not be fully uninstalled (WinGet exit $($p.ExitCode)). No manual deletion was attempted."}
+    $exe=Find-AfterdarkSpotify
+    $reg=Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Spotify' -ErrorAction Stop
+    if($reg.UninstallString -notmatch ('^"?'+[regex]::Escape($exe)+'"?\s+/uninstall\s*$')){throw 'Unrecognized Spotify uninstaller. Use Windows Installed apps to remove Spotify.'}
+    Assert-AfterdarkSignedSpotifyInstaller $exe
+    $p=Start-Process -FilePath $exe -ArgumentList '/uninstall' -Wait -PassThru
+    if($p.ExitCode -ne 0 -or (Find-AfterdarkSpotify)){throw 'Spotify uninstall incomplete.'}
 }
 function Remove-AfterdarkStoreSpotify {
     param([object]$Package)
@@ -69,9 +83,9 @@ function Install-AfterdarkStagedSpotify {
     $p=Start-Process -FilePath $Path -ArgumentList @('/silent','/skip-app-launch') -Wait -PassThru -ErrorAction Stop
     if($p.ExitCode -ne 0 -or -not (Find-AfterdarkSpotify)){throw "Replacement Spotify installation did not complete (exit $($p.ExitCode))."}
 }
-function Invoke-AfterdarkInstallRetry {
+function Invoke-AfterdarkDirectSpotifyInstall {
     if(Find-AfterdarkSpotify){return}
-    if(Test-AfterdarkSpotifyRunning){throw 'WinGet 0x8A150006. Quit Spotify from the system tray and reopen Afterdark to retry.'}
+    if(Test-AfterdarkSpotifyRunning){throw 'Direct setup. Quit Spotify from the system tray and reopen Afterdark to retry.'}
     $dir=Join-Path ([IO.Path]::GetTempPath()) ('AfterdarkRetry-'+[Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $dir -ErrorAction Stop | Out-Null
     $verified=$null
@@ -80,8 +94,8 @@ function Invoke-AfterdarkInstallRetry {
         if(-not (Find-AfterdarkSpotify)){Install-AfterdarkStagedSpotify $verified}
         $verified=$null
     }catch{
-        if($verified){throw ("WinGet 0x8A150006. "+$_.Exception.Message+"`r`nOfficial installer saved for manual retry: "+$verified)}
-        throw ("WinGet 0x8A150006. "+$_.Exception.Message+" Try https://www.spotify.com/download/windows/ and reopen Afterdark.")
+        if($verified){throw ("Direct setup. "+$_.Exception.Message+"`r`nOfficial installer saved for manual retry: "+$verified)}
+        throw ("Direct setup. "+$_.Exception.Message+" Try https://www.spotify.com/download/windows/ and reopen Afterdark.")
     }finally{
         if(-not $verified){Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue}
     }

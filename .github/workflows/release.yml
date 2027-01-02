@@ -41,6 +41,13 @@ jobs:
           ./Test-ChromeProfiles.ps1
           ./Test-NativeTheme.ps1
           ./tests/Test-SpotifyReplacement.ps1
+          . ./package/NativeThemeCore.ps1
+          $stage=New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'vendor-check')
+          $file=Get-AfterdarkStagedSpotifyInstaller $stage.FullName
+          Write-Host "Verified Spotify publisher for $file"
+          $env:LOCALAPPDATA=$stage.FullName
+          $cli=Install-AfterdarkDirectCli
+          if(!(Test-Path -LiteralPath $cli)){throw 'Missing CLI'}
       - name: Verify transparency and artwork in synthetic native layout
         run: node test-native-glass.cjs
       - name: Install NSIS
@@ -92,6 +99,6 @@ jobs:
           $tag="v$version"
           gh release view $tag 2>$null
           if ($LASTEXITCODE -eq 0) { throw 'Release already exists; refusing to overwrite' }
-          gh release create $tag "dist/Afterdark-Spotify-$version-Setup.exe" "dist/Afterdark-Spotify-$version-Windows.zip" --target "$env:GITHUB_SHA" --title $tag --notes 'Retry WinGet 0x8A150006 using a staged Spotify-signed installer. Detect Store conflicts before installation. No automatic uninstall. Windows upgrade and simulated retry tests only.' --prerelease
+          gh release create $tag "dist/Afterdark-Spotify-$version-Setup.exe" "dist/Afterdark-Spotify-$version-Windows.zip" --target "$env:GITHUB_SHA" --title $tag --notes 'Direct signed Spotify downloads and checksum-verified Spicetify setup. No WinGet required. Replacement is optional.' --prerelease
           if ($LASTEXITCODE -ne 0) { throw 'Release failed' }
 

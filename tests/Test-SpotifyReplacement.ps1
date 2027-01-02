@@ -1,9 +1,9 @@
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/../package/NativeThemeCore.ps1"
 . "$PSScriptRoot/../package/SpotifyReplacement.ps1"
-if(((Get-AfterdarkSpotifyUninstallArguments) -join ' ') -cne 'uninstall --id Spotify.Spotify --exact --source winget --scope user'){throw 'Invalid uninstall package'}
-$download=@(Get-AfterdarkSpotifyDownloadArguments 'C:\Temp Folder\Spotify' 'x64')
-if(($download -join ' ') -cne 'download --id Spotify.Spotify --exact --source winget --scope user --architecture x64 --download-directory "C:\Temp Folder\Spotify"'){throw 'Invalid download package'}
+foreach($arch in @('x64','arm64')){
+    if((Get-AfterdarkSpotifyUrl $arch) -cne ('https://download.scdn.co/SpotifyFullSetup'+$arch.ToUpperInvariant()+'.exe')){throw 'Unexpected source'}
+}
 & {
     $script:ready=$false
     function Find-AfterdarkSpotify {if($script:ready){return 'spotify.exe'}}
@@ -12,7 +12,7 @@ if(($download -join ' ') -cne 'download --id Spotify.Spotify --exact --source wi
     function Install-AfterdarkStagedSpotify {param($Path);if($Path -ne 'fixture.exe'){throw 'Wrong installer'};$script:ready=$true}
     function Remove-AfterdarkDesktopSpotify {throw 'Uninstall on retry'}
     function Get-AppxPackage {return $null}
-    function Invoke-AfterdarkWingetInstall {return -1978335226}
+    function Invoke-AfterdarkWingetInstall {throw 'WinGet forbidden'}
     [void](Install-AfterdarkSpotifyDesktop)
     if(-not $script:ready){throw 'Retry failed'}
 }
