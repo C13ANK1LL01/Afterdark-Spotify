@@ -1,4 +1,4 @@
-((catalog,edition,revision,installedIcon)=>{
+((catalog,edition,revision,installedIcon,releaseVersion)=>{
  'use strict';
  const PAGE_SIZE=36;
  function luminance(hex){
@@ -46,22 +46,22 @@
    const ui=host.attachShadow({mode:'open'});
    ui.innerHTML='<style>'+
      ':host{font:14px system-ui;color:var(--ad-panel-text,#fff)}'+
-     'button,input,select,#apply-icon{font:inherit;color:inherit;background:var(--ad-panel,#242531);border:1px solid var(--ad-outline,#ffffff25);padding:9px 12px;border-radius:10px}'+
+     'button,input,select,#apply-icon,#update-link{font:inherit;color:inherit;background:var(--ad-panel,#242531);border:1px solid var(--ad-outline,#ffffff25);padding:9px 12px;border-radius:10px}'+
      'button,select,input[type=checkbox]{cursor:pointer}button:hover,button[aria-pressed=true]{background:var(--ad-hover,#394845);border-color:var(--ad-accent,#85f3ce)}button:disabled{opacity:.45;cursor:default}'+
      '#toggle{border-radius:30px;box-shadow:0 3px 14px #0005;font-weight:700;color:var(--ad-panel-readable-accent,#a5ffe1);border-color:var(--ad-accent,#86ffdc)}'+
      'dialog{background:var(--ad-panel,#111219);color:var(--ad-panel-text,#fff);width:min(570px,84vw);max-height:85vh;border:1px solid var(--ad-outline,#ffffff30);border-radius:18px;padding:20px;box-shadow:0 20px 70px #0008}'+
      'dialog::backdrop{background:#0007}header,section,footer,nav{display:flex;gap:8px;align-items:center;justify-content:space-between}strong{font-size:20px}section{margin:14px 0}input[type=search]{flex:1;min-width:0}select{max-width:42%}'+
      'main{height:min(43vh,420px);overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;contain:layout paint}main button{text-align:left;font-size:13px;min-width:0}i{display:block;height:24px;border-radius:6px;margin-bottom:5px}'+
-     'nav{margin-top:10px;font-size:13px}footer{margin-top:12px;font-size:13px;flex-wrap:wrap}.mode-switch{display:flex;gap:6px;margin-top:12px}.mode-switch button{flex:1}.icon-preview{width:40px;height:40px;object-fit:contain;display:inline-block;vertical-align:middle;margin-right:8px}.settings-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%}.settings-row[hidden]{display:none}#apply-icon{font-weight:700;text-decoration:none;color:var(--ad-panel-readable-accent);cursor:pointer}#icon-help{width:100%;font-size:12px;line-height:1.4}label{display:flex;align-items:center;gap:6px}input[type=checkbox]{accent-color:var(--ad-accent);margin:0;width:16px;height:16px}'+
+     'nav{margin-top:10px;font-size:13px}footer{margin-top:12px;font-size:13px;flex-wrap:wrap}.mode-switch{display:flex;gap:6px;margin-top:12px}.mode-switch button{flex:1}.icon-preview{width:40px;height:40px;object-fit:contain;display:inline-block;vertical-align:middle;margin-right:8px}.settings-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%}.settings-row[hidden]{display:none}#apply-icon,#update-link{font-weight:700;text-decoration:none;color:var(--ad-panel-readable-accent);cursor:pointer}#icon-help{width:100%;font-size:12px;line-height:1.4}section[hidden],main[hidden],nav[hidden]{display:none}#update-settings{line-height:1.5;align-items:flex-start}#update-settings p{margin:0 0 6px;width:100%}label{display:flex;align-items:center;gap:6px}input[type=checkbox]{accent-color:var(--ad-accent);margin:0;width:16px;height:16px}'+
      ':host-context(.afterdark-reduce-effects) #toggle,:host-context(.afterdark-reduce-effects) dialog{box-shadow:none}'+
      '@media(max-width:440px){dialog{padding:12px}main{grid-template-columns:1fr}section{flex-wrap:wrap}select{max-width:100%}}'+
      '</style><button id="toggle" aria-label="Open Afterdark themes">◈ Themes</button>'+
      '<dialog aria-label="Afterdark themes and icons"><header><strong>Afterdark</strong><button id="close" aria-label="Close">✕</button></header>'+
-     '<div class="mode-switch" role="group" aria-label="Customization"><button id="themes-tab" aria-pressed="true">Themes</button><button id="icons-tab" aria-pressed="false">App icons</button></div>'+
-     '<section><input type="search" placeholder="Search all 250 themes" aria-label="Search themes"><select aria-label="Category"><option value="">All categories</option></select></section>'+
-     '<main aria-label="Available themes"></main><nav aria-label="Theme pages"><button id="prev" aria-label="Previous page">Previous</button><span id="count" aria-live="polite"></span><button id="next" aria-label="Next page">Next</button></nav>'+
+     '<div class="mode-switch" role="group" aria-label="Customization"><button id="themes-tab" aria-pressed="true">Themes</button><button id="icons-tab" aria-pressed="false">App icons</button><button id="updates-tab" aria-pressed="false">Updates</button></div>'+
+     '<section id="catalog-search"><input type="search" placeholder="Search all 250 themes" aria-label="Search themes"><select aria-label="Category"><option value="">All categories</option></select></section>'+
+     '<main aria-label="Available themes"></main><nav id="catalog-pages" aria-label="Theme pages"><button id="prev" aria-label="Previous page">Previous</button><span id="count" aria-live="polite"></span><button id="next" aria-label="Next page">Next</button></nav>'+
      '<footer><div class="settings-row" id="theme-settings"><span id="active" aria-live="polite"></span><button id="reset">Reset to Studio</button><label title="Use solid surfaces instead of wallpaper, blur and animated effects"><input id="reduce" type="checkbox"> Performance mode</label></div>'+
-     '<div class="settings-row" id="icon-settings" hidden><span id="icon-selection" aria-live="polite"></span><a id="apply-icon" target="_blank" rel="noopener noreferrer">Apply shortcut icon</a><span id="icon-help">If Windows does not open, use Start → Afterdark → Change shortcut icon and enter the selected ID.</span></div></footer></dialog>';
+     '<div class="settings-row" id="icon-settings" hidden><span id="icon-selection" aria-live="polite"></span><a id="apply-icon" target="_blank" rel="noopener noreferrer">Apply shortcut icon</a><span id="icon-help">If Windows does not open, use Start → Afterdark → Change shortcut icon and enter the selected ID.</span></div><div class="settings-row" id="update-settings" hidden><p id="update-version"></p><p>Afterdark can check automatically at sign-in and when you open the app. Verified updates install when safe, without restarting Spotify.</p><a id="update-link" target="_blank" rel="noopener noreferrer">Manage automatic updates</a><p>Check now, enable or disable automatic updates in the Windows update panel. If it does not open, use Start → Afterdark → Automatic updates.</p></div></footer></dialog>';
    document.body.append(host);
    const q=s=>ui.querySelector(s), panel=q('dialog'),search=q('input[type=search]'),filter=q('select'),list=q('main');
    const key='afterdark.palette.'+edition;
@@ -72,6 +72,8 @@
    const items=catalog;
    const byId=new Map(items.map(t=>[t.id,t]));
    if(byId.has(installedIcon))candidateIcon=installedIcon;
+   q('#update-version').textContent='Loaded theme version: '+releaseVersion;
+   q('#update-link').href='afterdark-spotify-update://manage/'+(edition==='Gaming'?'Gaming':'Full');
    const paletteVars=['--ad-base','--ad-panel','--ad-accent','--ad-edge','--ad-backdrop','--ad-glass-main','--ad-glass-side','--ad-glass-card','--ad-glass-hover','--ad-glass-chrome'];
    for(const category of [...new Set(items.map(t=>t.category))].sort())filter.add(new Option(category,category));
    const set=(name,value)=>root.style.setProperty(name,value,'important');
@@ -109,9 +111,11 @@
    }
    function changeMode(next){
      mode=next;search.value='';filter.value='';
-     const icons=next==='icons';
-     q('#themes-tab').setAttribute('aria-pressed',!icons);q('#icons-tab').setAttribute('aria-pressed',icons);
-     q('#theme-settings').hidden=icons;q('#icon-settings').hidden=!icons;
+     const icons=next==='icons',updates=next==='updates';
+     q('#themes-tab').setAttribute('aria-pressed',!icons&&!updates);q('#icons-tab').setAttribute('aria-pressed',icons);q('#updates-tab').setAttribute('aria-pressed',updates);
+     q('#theme-settings').hidden=icons||updates;q('#icon-settings').hidden=!icons;q('#update-settings').hidden=!updates;
+     q('#catalog-search').hidden=updates;q('#catalog-pages').hidden=updates;list.hidden=updates;
+     if(updates){list.replaceChildren();matched=[];page=0;return}
      search.placeholder=icons?'Search all 250 icons or enter an ID':'Search all 250 themes';
      search.setAttribute('aria-label',icons?'Search app icons':'Search themes');
      list.setAttribute('aria-label',icons?'Available app icons':'Available themes');
@@ -155,8 +159,9 @@
    q('#next').onclick=()=>{if((page+1)*PAGE_SIZE<matched.length){page++;render()}};
    q('#themes-tab').onclick=()=>changeMode('themes');
    q('#icons-tab').onclick=()=>changeMode('icons');
+   q('#updates-tab').onclick=()=>changeMode('updates');
    search.oninput=filter.onchange=filterItems;
-   q('#toggle').onclick=()=>{filterItems();panel.showModal();search.focus({preventScroll:true})};
+   q('#toggle').onclick=()=>{if(mode!=='updates')filterItems();panel.showModal();(mode==='updates'?q('#update-link'):search).focus({preventScroll:true})};
    q('#close').onclick=()=>panel.close();
    panel.addEventListener('close',()=>{list.replaceChildren();matched=[];page=0});
    q('#reset').onclick=()=>{apply(null);setPerformance(studioReduced);persist()};
@@ -167,4 +172,4 @@
  // One mount after the body exists. No polling, DOM observers, or background
  // rendering. The picker only builds preview nodes while its dialog is open.
  if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount,{once:true});
-})(__AD_ITEMS__,__AD_EDITION__,"__AD_REVISION__","__AD_ICON_ID__");
+})(__AD_ITEMS__,__AD_EDITION__,"__AD_REVISION__","__AD_ICON_ID__",__AD_RELEASE_VERSION__);

@@ -87,7 +87,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await rootVal('--ad-base'),baseBeforeIcons,'Icon choice must not change the theme');
  await host.locator('#close').click();await host.locator('main img').first().waitFor({state:'detached'});
  assert.equal(await host.locator('main img').count(),0);
- await toggle.click();await host.locator('#themes-tab').click();
+ await toggle.click();await host.locator('#updates-tab').click();
+ assert.equal(await list.count(),0);assert.equal(await host.locator('main img').count(),0);
+ assert(await host.locator('#update-settings').isVisible());assert(!(await host.locator('#catalog-search').isVisible()));
+ assert.equal(await host.locator('#update-link').getAttribute('href'),'afterdark-spotify-update://manage/'+edition);
+ assert.equal(await host.locator('#update-version').innerText(),'Loaded theme version: '+fs.readFileSync('dist/desktop-package/release-version.txt','utf8').trim());
+ await host.locator('#close').click();await toggle.click();assert.equal(await list.count(),0);
+ await host.locator('#themes-tab').click();
  assert.equal(await host.locator('main img').count(),0);assert.equal(await list.count(),36);
  await host.locator('select').selectOption(catalog[0].category);assert.match(await host.locator('#count').innerText(),/70 themes/);
  await host.locator('input[type=search]').fill('not a theme');assert.equal(await list.count(),0);

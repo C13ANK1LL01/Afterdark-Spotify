@@ -34,4 +34,4 @@ print('Validated 250 themes and 250 original icons; built native Spotify launche
 
 picker=out/'native-picker.js'
 picker_items=[{**{k:t[k] for k in ('id','name','category','colors')},'iconPreview':icon_previews[t['id']]} for t in items]
-picker.write_text(picker.read_text(encoding='utf8').replace('__AD_ITEMS__',json.dumps(picker_items,separators=(',',':'))).replace('__AD_EDITION__',json.dumps((out/'edition.txt').read_text().strip())),encoding='utf8')
+picker.write_text(picker.read_text(encoding='utf8').replace('__AD_ITEMS__',json.dumps(picker_items,separators=(',',':'))).replace('__AD_EDITION__',json.dumps((out/'edition.txt').read_text().strip())).replace('__AD_RELEASE_VERSION__',json.dumps((out/'release-version.txt').read_text().strip())),encoding='utf8')

@@ -51,3 +51,11 @@ try{
     }else{Show-Notice ("Theme setup did not finish: "+$problem)}
     try{Open-AfterdarkSpotify}catch{Show-Notice 'Spotify could not be opened. Reopen Afterdark to retry installation.'}
 }
+finally {
+    # Non-blocking, at most every four hours or when a verified download is
+    # ready. The updater is finite and never restarts the Spotify process.
+    try{
+        . (Join-Path $PSScriptRoot 'UpdateCore.ps1')
+        Start-AfterdarkLaunchUpdateCheck $PSScriptRoot
+    }catch{Write-Warning ('Optional automatic update check skipped: '+$_.Exception.Message)}
+}

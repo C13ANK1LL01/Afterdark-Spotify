@@ -93,6 +93,11 @@ jobs:
           $uriCommand=(Get-Item -LiteralPath 'HKCU:\Software\Classes\afterdark-spotify-icon\shell\open\command').GetValue('')
           if($uriCommand -notlike '*Apply-Icon-Link.ps1*' -or $uriCommand -notlike '*"%1"*'){throw 'Per-user icon handler registration failed'}
           if(!(Test-Path -LiteralPath (Join-Path $root 'Apply-Icon-Link.ps1'))){throw 'Missing installed icon handler'}
+          $updateCommand=(Get-Item -LiteralPath 'HKCU:\Software\Classes\afterdark-spotify-update\shell\open\command').GetValue('')
+          if($updateCommand -notlike '*Manage-Updates.ps1*' -or $updateCommand -notlike '*"%1"*'){throw 'Per-user update settings registration failed'}
+          if(!(Test-Path -LiteralPath (Join-Path $root 'Manage-Updates.ps1'))){throw 'Missing installed update panel'}
+          $updateShortcut=Join-Path $programs 'Afterdark Spotify - Automatic updates.lnk'
+          if(!(Test-Path -LiteralPath $updateShortcut)){throw 'Missing update settings shortcut'}
           . (Join-Path $root 'NativeThemeCore.ps1')
           $originalIcon=Get-AfterdarkIconId $root
           try{

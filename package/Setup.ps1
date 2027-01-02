@@ -27,7 +27,14 @@ try {
         foreach($task in @('AfterdarkSpotify-Updater','AfterdarkSpotifyWeb-Updater')) {
             if(Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue){try{Disable-ScheduledTask -TaskName $task -ErrorAction Stop|Out-Null}catch{Write-Warning $_}}
         }
-        try { & (Join-Path $root 'UpdateTask.ps1') -Mode Enable } catch { Write-Warning "Automatic update task registration failed: $_" }
+        # Never undo a user's opt-out on a manual upgrade.
+        . (Join-Path $root 'UpdateCore.ps1')
+        $updateCfg=Get-Content -LiteralPath (Join-Path $root 'update-config.json') -Raw|ConvertFrom-Json
+        if(Test-AfterdarkAutomaticUpdatesEnabled $root $updateCfg.task){
+            try { & (Join-Path $root 'UpdateTask.ps1') -Mode Enable } catch { Write-Warning "Automatic update task registration failed; launch-time checks are still available: $_" }
+        }else{
+            Set-Content -LiteralPath (Join-Path $root 'auto-update-disabled.txt') -Value 'disabled' -Encoding ASCII
+        }
     }
     if(-not $AutoUpdate){
         try{
