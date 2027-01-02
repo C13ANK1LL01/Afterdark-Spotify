@@ -118,6 +118,37 @@ function Get-AfterdarkThemeFingerprint {
     $wallId=if(Test-Path -LiteralPath $wall -PathType Leaf){$f=Get-Item -LiteralPath $wall;"$($f.Length)|$($f.LastWriteTimeUtc.Ticks)"}else{'none'}
     return "$version|$($exe.Length)|$($exe.LastWriteTimeUtc.Ticks)|$settingsHash|$wallId"
 }
+# Minimal visual-only profile confirmed on Spotify 1.3.14.3042 / Spicetify 2.47.0.
+# The theme picker does not use Spicetify APIs or the optional helper features.
+function Get-AfterdarkCompatibilityFlags {
+    return [ordered]@{
+        expose_apis='0';disable_sentry='0';disable_ui_logging='0';remove_rtl_rule='0'
+        sidebar_config='0';home_config='0';experimental_features='0'
+        inject_css='1';inject_theme_js='1';replace_colors='0'
+    }
+}
+function Get-AfterdarkThemeConfigArgs {
+    param([string]$ThemeFolder,[bool]$Wallpaper)
+    $argsList=@('config','current_theme',$ThemeFolder,'color_scheme','Afterdark')
+    $flags=Get-AfterdarkCompatibilityFlags
+    foreach($key in $flags.Keys){$argsList+=@([string]$key,[string]$flags[$key])}
+    $argsList+=@('overwrite_assets',$(if($Wallpaper){'1'}else{'0'}))
+    return $argsList
+}
+function Test-AfterdarkCompatibilityConfig {
+    param([string]$ConfigFile)
+    if(-not (Test-Path -LiteralPath $ConfigFile -PathType Leaf)){return $false}
+    $flags=Get-AfterdarkCompatibilityFlags
+    foreach($key in $flags.Keys){
+        $pattern='^\s*'+[regex]::Escape($key)+'\s*=\s*'+[regex]::Escape($flags[$key])+'\s*(?:[;#].*)?$'
+        if(-not (Select-String -LiteralPath $ConfigFile -Pattern $pattern -Quiet)){return $false}
+    }
+    return $true
+}
+function Test-AfterdarkExternalAddons {
+    param([string]$ConfigFile)
+    return [bool](Select-String -LiteralPath $ConfigFile -Pattern '^\s*(extensions|custom_apps)\s*=\s*[^\s;#]' -Quiet -ErrorAction SilentlyContinue)
+}
 function Test-AfterdarkThemeCurrent {
     param([string]$InstallDir,[string]$SpotifyExe)
     try{
@@ -125,6 +156,8 @@ function Test-AfterdarkThemeCurrent {
         if($receipt.fingerprint -cne (Get-AfterdarkThemeFingerprint $InstallDir $SpotifyExe)){return $false}
         $edition=Get-AfterdarkEdition $InstallDir
         $config=Join-Path $env:APPDATA 'spicetify\config-xpui.ini'
+        if(-not (Test-AfterdarkCompatibilityConfig $config)){return $false}
+        if(Test-AfterdarkExternalAddons $config){return $false}
         $current=Select-String -LiteralPath $config -Pattern '^\s*current_theme\s*=\s*(.*?)\s*$' | Select-Object -First 1
         if(-not $current -or $current.Matches[0].Groups[1].Value -cne $edition.ThemeFolder){return $false}
         $themeCss=Join-Path (Join-Path $env:APPDATA ('spicetify\Themes\'+$edition.ThemeFolder)) 'user.css'
@@ -334,6 +367,9 @@ function Set-AfterdarkSpotifyTheme {
     # Generate the configuration on first run before setting any keys.
     $configFile=Join-Path $env:APPDATA 'spicetify\config-xpui.ini'
     if(-not (Test-Path -LiteralPath $configFile)){[void](Invoke-AfterdarkSpicetify $cli @())}
+    # Do not silently disable third-party add-ons to apply the compatibility profile.
+    if(Test-AfterdarkExternalAddons $configFile){throw 'Afterdark compatibility mode needs other Spicetify extensions and custom apps disabled. Your add-ons have not been changed. Disable them in Spicetify first, then retry.'}
+    $compatibleBefore=Test-AfterdarkCompatibilityConfig $configFile
     $e=Get-AfterdarkEdition $InstallDir
     $target=Join-Path (Join-Path $env:APPDATA 'spicetify\Themes') $e.ThemeFolder
     $palette=Get-AfterdarkNativePalette $State $Catalog
@@ -344,13 +380,13 @@ function Set-AfterdarkSpotifyTheme {
     $assetName=Get-AfterdarkWallpaperAssetName $e.ThemeFolder
     $assetRoot=Join-Path $target 'assets\afterdark-wallpapers'
     $asset=Join-Path $assetRoot $assetName
-    $configArgs=@('config','current_theme',$e.ThemeFolder,'color_scheme','Afterdark','inject_css','1','inject_theme_js','1','replace_colors','1')
+    $configArgs=Get-AfterdarkThemeConfigArgs $e.ThemeFolder ($State.background -eq 'wallpaper')
     if($State.background -eq 'wallpaper'){
         if(-not (Get-AfterdarkWallpaperInfo $InstallDir)){throw 'Choose a valid custom wallpaper first.'}
         New-Item -ItemType Directory -Path $assetRoot -Force | Out-Null
         Copy-Item -LiteralPath (Get-AfterdarkWallpaperFile $InstallDir) -Destination $asset -Force
         # Spicetify puts the unique local resource inside xpui; no stock asset is replaced.
-        $configArgs+=@('overwrite_assets','1')
+        # The compatibility profile explicitly enables asset copying only for wallpaper.
     }elseif(Test-Path -LiteralPath $asset){Remove-Item -LiteralPath $asset -Force}
     $rendered=ConvertTo-AfterdarkGlassCss $palette $State $template $e.ThemeFolder
     [IO.File]::WriteAllText((Join-Path $target 'user.css'),$rendered,[Text.Encoding]::ASCII)
@@ -358,17 +394,11 @@ function Set-AfterdarkSpotifyTheme {
     $settingsFile=Join-Path $InstallDir 'native-theme-settings.json'
     $revision=if(Test-Path -LiteralPath $settingsFile){(Get-Item -LiteralPath $settingsFile).LastWriteTimeUtc.Ticks.ToString()}else{'default'}
     [IO.File]::WriteAllText((Join-Path $target 'theme.js'),$picker.Replace('__AD_REVISION__',$revision),[Text.UTF8Encoding]::new($false))
-    $repair=$false
     $backup=Join-Path $env:APPDATA 'spicetify\Backup\xpui.spa'
-    $marker=Join-Path $InstallDir 'repair-561.done'
-    if((Test-Path -LiteralPath $backup) -and !(Test-Path -LiteralPath $marker)){
-        $repair=([System.Windows.Forms.MessageBox]::Show('Blank Spotify window? Choose Yes to restore the original Spotify files and rebuild Afterdark themes. Spotify will restart. Choose No for normal setup.',$e.Name,'YesNo','Question') -eq 'Yes')
-    }
-    if($repair){
-        $addons=Select-String -LiteralPath $configFile -Pattern '^\s*(extensions|custom_apps)\s*=\s*[^\s;#]'
-        if(!$addons){$configArgs+=@('expose_apis','0')}
-        $configArgs[$configArgs.IndexOf('replace_colors')+1]='0'
-    }
+    $marker=Join-Path $InstallDir 'repair-565-visual-only.done'
+    # A one-time rebuild discards old preprocessed files that may have caused
+    # the blank window. Rebuild again if the compatibility settings drift.
+    $repair=(Test-Path -LiteralPath $backup) -and (!(Test-Path -LiteralPath $marker) -or !$compatibleBefore)
     [void](Invoke-AfterdarkSpicetify $cli $configArgs)
     # Documented command: backup when needed, apply theme, launch Spotify.
     if($repair){
@@ -376,6 +406,7 @@ function Set-AfterdarkSpotifyTheme {
     }else{
         $result=Invoke-AfterdarkThemeApply $cli
     }
+    if(-not (Test-AfterdarkCompatibilityConfig $configFile)){throw 'Spicetify did not retain the required compatibility settings.'}
     Set-Content -LiteralPath $marker -Value 'done' -Encoding ASCII
     Save-AfterdarkThemeReceipt $InstallDir
     return $result

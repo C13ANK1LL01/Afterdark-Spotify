@@ -65,13 +65,22 @@ try{
     Set-Content -LiteralPath $fake -Value 'fake application fixture'
     Set-Content -LiteralPath (Join-Path $themeDir 'user.css') -Value 'test'
     $config=Join-Path $configDir 'config-xpui.ini'
-    Set-Content -LiteralPath $config -Value ('current_theme = '+$e.ThemeFolder)
+    $configLines=@('current_theme = '+$e.ThemeFolder)
+    $safeFlags=Get-AfterdarkCompatibilityFlags
+    foreach($key in $safeFlags.Keys){$configLines+=("$key = "+$safeFlags[$key])}
+    Set-Content -LiteralPath $config -Value $configLines
     $receipt=Get-AfterdarkThemeReceiptPath $install
     @{fingerprint=(Get-AfterdarkThemeFingerprint $install $fake)}|ConvertTo-Json -Compress|Set-Content -LiteralPath $receipt
     if(-not (Test-AfterdarkThemeCurrent $install $fake)){throw 'Stable launch should skip theme application'}
-    Set-Content -LiteralPath $config -Value 'current_theme = Other'
+    Set-Content -LiteralPath $config -Value (@('current_theme = Other')+@($configLines | Select-Object -Skip 1))
     if(Test-AfterdarkThemeCurrent $install $fake){throw 'Edition change must reapply'}
-    Set-Content -LiteralPath $config -Value ('current_theme = '+$e.ThemeFolder)
+    Set-Content -LiteralPath $config -Value $configLines
+    Set-Content -LiteralPath $config -Value ($configLines -replace '^replace_colors = 0$','replace_colors = 1')
+    if(Test-AfterdarkThemeCurrent $install $fake){throw 'Unsafe colour replacement must trigger recovery'}
+    Set-Content -LiteralPath $config -Value $configLines
+    Add-Content -LiteralPath $config -Value 'extensions = other.js'
+    if(Test-AfterdarkThemeCurrent $install $fake){throw 'External add-on configuration must not be treated as compatible'}
+    Set-Content -LiteralPath $config -Value $configLines
     Set-Content -LiteralPath (Join-Path $install 'native-theme-settings.json') -Value '{}'
     if(Test-AfterdarkThemeCurrent $install $fake){throw 'Changed settings must reapply'}
     @{fingerprint=(Get-AfterdarkThemeFingerprint $install $fake)}|ConvertTo-Json -Compress|Set-Content -LiteralPath $receipt
@@ -194,3 +203,16 @@ Write-Host 'Native process capture, exit-code reporting and idle shutdown passed
     Remove-Item -LiteralPath $runtimeRoot -Recurse -Force
 }
 Write-Host 'Spicetify jsHelper completeness detection and repair passed.'
+
+# Lock the visual-only arguments to the configuration verified in live Spotify.
+foreach($wallpaper in @($false,$true)){
+    $argsList=@(Get-AfterdarkThemeConfigArgs $e.ThemeFolder $wallpaper)
+    $expected=[ordered]@{current_theme=$e.ThemeFolder;color_scheme='Afterdark';expose_apis='0';disable_sentry='0';disable_ui_logging='0';remove_rtl_rule='0';sidebar_config='0';home_config='0';experimental_features='0';inject_css='1';inject_theme_js='1';replace_colors='0';overwrite_assets=$(if($wallpaper){'1'}else{'0'})}
+    if($argsList[0] -cne 'config' -or $argsList.Count -ne (1+2*$expected.Count)){throw 'Unexpected visual-only profile'}
+    for($i=1;$i -lt $argsList.Count;$i+=2){
+        if(-not $expected.Contains($argsList[$i]) -or $argsList[$i+1] -cne $expected[$argsList[$i]]){throw ('Unsafe compatibility option: '+$argsList[$i])}
+        $expected.Remove($argsList[$i])
+    }
+    if($expected.Count -ne 0){throw 'Incomplete compatibility settings'}
+}
+Write-Host 'Visual-only compatibility configuration and drift detection passed.'
