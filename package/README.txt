@@ -1,4 +1,4 @@
-# Afterdark Spotify Desktop v5.6.2 — Native Glass Edition
+# Afterdark Spotify Desktop v5.6.3 — Native Glass Edition
 
 The main Afterdark shortcut opens the **installed official Windows Spotify client**, not a browser or a playback remote. Log in with your regular Spotify account. Spotify itself provides the complete desktop experience, including offline downloads and lossless audio when supported by your account, region, device and Spotify version. Afterdark does not implement downloads, access audio, read credentials, alter subscriptions or bypass DRM.
 
