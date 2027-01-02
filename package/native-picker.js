@@ -53,10 +53,15 @@
  q('header button').onclick=()=>panel.close();
  q('footer button').onclick=()=>apply(null);
  }
- let tries=0;
+ // Spicetify can load theme.js before Spotify's React root is attached,
+ // and Spotify frequently renames its internal root selectors. Do not gate
+ // the picker on private class names: this script only runs inside Spotify.
  function ready(){
-   if(document.querySelector('.Root__top-container,.Root__now-playing-bar,[data-testid="now-playing-bar"],#main [role="navigation"]'))mount();
-   else if(++tries<240)setTimeout(ready,250);
+   if(document.body){mount();return}
+   setTimeout(ready,50);
+ }
+ if(document.readyState==='loading'){
+   document.addEventListener('DOMContentLoaded',ready,{once:true});
  }
  ready();
 })(__AD_ITEMS__,__AD_EDITION__,"__AD_REVISION__");
