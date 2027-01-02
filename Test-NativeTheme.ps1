@@ -80,24 +80,40 @@ try{
 }finally{$env:APPDATA=$oldAppData;Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue}
 & {
     $script:mockCalls=@()
+    $script:fixtureRoot=Join-Path ([IO.Path]::GetTempPath()) ('AfterdarkExistingCli-'+[Guid]::NewGuid().ToString('N'))
+    $script:fixtureCli=Join-Path $script:fixtureRoot 'spicetify.exe'
+    New-Item -ItemType Directory -Path (Join-Path $script:fixtureRoot 'jsHelper') -Force | Out-Null
+    Set-Content -LiteralPath $script:fixtureCli -Value 'fixture'
+    Set-Content -LiteralPath (Join-Path $script:fixtureRoot 'jsHelper/homeConfig.js') -Value 'fixture'
+    Set-Content -LiteralPath (Join-Path $script:fixtureRoot 'jsHelper/expFeatures.js') -Value 'fixture'
     function Find-AfterdarkSpotify { return 'fixture-spotify.exe' }
-    function Find-AfterdarkSpicetify { return 'fixture-spicetify.exe' }
+    function Find-AfterdarkSpicetify { return $script:fixtureCli }
     function Invoke-AfterdarkWingetInstall { param($Package) $script:mockCalls+=@($Package);throw 'Unexpected reinstall' }
     if((Install-AfterdarkSpotifyDesktop) -ne 'fixture-spotify.exe'){throw 'Existing Spotify not reused'}
-    if((Install-AfterdarkSpicetify) -ne 'fixture-spicetify.exe'){throw 'Existing Spicetify not reused'}
+    if((Install-AfterdarkSpicetify) -ne $script:fixtureCli){throw 'Existing Spicetify not reused'}
     if($script:mockCalls.Count -ne 0){throw 'Existing dependencies must not be reinstalled'}
+    Remove-Item -LiteralPath $script:fixtureRoot -Recurse -Force
 }
 & {
     $script:mockCalls=@()
+    $script:mockCliRoot=Join-Path ([IO.Path]::GetTempPath()) ('AfterdarkNewCli-'+[Guid]::NewGuid().ToString('N'))
+    $script:mockCli=Join-Path $script:mockCliRoot 'spicetify.exe'
     function Get-AppxPackage {return $null}
     $script:mockSpotifyReady=$false
     $script:mockSpicetifyReady=$false
     function Find-AfterdarkSpotify { if($script:mockSpotifyReady){return 'fixture-spotify.exe'};return $null }
-    function Find-AfterdarkSpicetify { if($script:mockSpicetifyReady){return 'fixture-spicetify.exe'};return $null }
+    function Find-AfterdarkSpicetify { if($script:mockSpicetifyReady){return $script:mockCli};return $null }
     function Invoke-AfterdarkDirectSpotifyInstall {$script:mockCalls+='Spotify.Spotify';$script:mockSpotifyReady=$true}
-    function Install-AfterdarkDirectCli {$script:mockCalls+='Spicetify.Spicetify';return 'fixture-spicetify.exe'}
+    function Install-AfterdarkDirectCli {
+        $script:mockCalls+='Spicetify.Spicetify'
+        New-Item -ItemType Directory -Path (Join-Path $script:mockCliRoot 'jsHelper') -Force | Out-Null
+        Set-Content -LiteralPath $script:mockCli -Value 'fixture'
+        Set-Content -LiteralPath (Join-Path $script:mockCliRoot 'jsHelper/homeConfig.js') -Value 'fixture'
+        Set-Content -LiteralPath (Join-Path $script:mockCliRoot 'jsHelper/expFeatures.js') -Value 'fixture'
+        return $script:mockCli
+    }
     if((Install-AfterdarkSpotifyDesktop) -ne 'fixture-spotify.exe'){throw 'Missing Spotify installation was not detected'}
-    if((Install-AfterdarkSpicetify) -ne 'fixture-spicetify.exe'){throw 'Missing Spicetify installation was not detected'}
+    if((Install-AfterdarkSpicetify) -ne $script:mockCli){throw 'Missing Spicetify installation was not detected'}
     if(($script:mockCalls -join ',') -cne 'Spotify.Spotify,Spicetify.Spicetify'){throw 'Unexpected installation flow'}
     function Get-AppxPackage {return $null}
     $script:mockSpotifyReady=$false
@@ -105,6 +121,7 @@ try{
     $failed=$false
     try{[void](Install-AfterdarkSpotifyDesktop)}catch{$failed=$true}
     if(-not $failed){throw 'Failed official Spotify setup should be reported'}
+    Remove-Item -LiteralPath $script:mockCliRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
 Write-Host 'Direct install, missing dependency installation, existing reuse, failure handling and launch fingerprint fixtures passed.' 
 Write-Host 'All native glass modes, wallpaper dimming, migration and relative resource paths validated.'
