@@ -40,6 +40,7 @@ jobs:
           ./Test-UpdateCore.ps1
           ./Test-ChromeProfiles.ps1
           ./Test-NativeTheme.ps1
+          ./tests/Test-SpotifyReplacement.ps1
       - name: Verify transparency and artwork in synthetic native layout
         run: node test-native-glass.cjs
       - name: Install NSIS
@@ -68,7 +69,7 @@ jobs:
           $version=(Get-Content VERSION -Raw).Trim()
           $root=Join-Path $env:LOCALAPPDATA 'Afterdark\SpotifyNative'
           New-Item -ItemType Directory -Path $root -Force | Out-Null
-          Set-Content -LiteralPath (Join-Path $root 'installed-version.txt') -Value '5.2.0' -Encoding ASCII
+          Set-Content -LiteralPath (Join-Path $root 'installed-version.txt') -Value '5.3.0' -Encoding ASCII
           $installer=(Resolve-Path "dist/Afterdark-Spotify-$version-Setup.exe").Path
           $p=Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru
           if($p.ExitCode -ne 0){throw "Installer smoke test failed: $($p.ExitCode)"}
@@ -76,7 +77,8 @@ jobs:
           $programs=Join-Path ([Environment]::GetFolderPath('Programs')) 'Afterdark'
           $shortcut=Join-Path $programs 'Afterdark Spotify Native.lnk'
           $studio=Join-Path $programs 'Afterdark Spotify - Theme Studio.lnk'
-          if(!(Test-Path -LiteralPath $shortcut) -or !(Test-Path -LiteralPath $studio)){throw 'Installer shortcuts missing'}
+          $replacement=Join-Path $programs 'Afterdark Spotify - Replace existing Spotify.lnk'
+          if(!(Test-Path -LiteralPath $shortcut) -or !(Test-Path -LiteralPath $studio) -or !(Test-Path -LiteralPath $replacement)){throw 'Installer shortcuts missing'}
           $shell=New-Object -ComObject WScript.Shell
           if($shell.CreateShortcut($shortcut).Arguments -notmatch 'Launch-Native.ps1'){throw 'Native shortcut invalid'}
           & (Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe') -NoLogo -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $root 'Native-Themes.ps1') -SelfTest
@@ -90,6 +92,6 @@ jobs:
           $tag="v$version"
           gh release view $tag 2>$null
           if ($LASTEXITCODE -eq 0) { throw 'Release already exists; refusing to overwrite' }
-          gh release create $tag "dist/Afterdark-Spotify-$version-Setup.exe" "dist/Afterdark-Spotify-$version-Windows.zip" --target "$env:GITHUB_SHA" --title $tag --notes 'Integrated official Spotify desktop and Spicetify dependency setup for both editions using explicit WinGet consent, only installs missing components, opens Afterdark at the end of setup. Official Spotify files download directly from Spotify through WinGet; proprietary files are not included in this archive. Fresh Spotify requires normal sign-in before themes apply. Existing 250 palettes/icons, local 4K wallpapers, performance mode and auto updates retained. Windows installer and fixture tests passed; live vendor downloads and Spotify account are not tested.' --prerelease
+          gh release create $tag "dist/Afterdark-Spotify-$version-Setup.exe" "dist/Afterdark-Spotify-$version-Windows.zip" --target "$env:GITHUB_SHA" --title $tag --notes 'Optional one-time current-user Spotify replacement on interactive setup, downloads and verifies the official installer before uninstall, retains recovery installer if replacement fails. Silent updates never uninstall Spotify. Offline downloads, local settings and sign-in may be lost. Start menu Replace existing Spotify action. All 250 themes/icons, local 4K backgrounds and performance mode retained. Windows smoke test and mocked replacement safety fixtures; real vendor uninstall and reinstall are not tested.' --prerelease
           if ($LASTEXITCODE -ne 0) { throw 'Release failed' }
 

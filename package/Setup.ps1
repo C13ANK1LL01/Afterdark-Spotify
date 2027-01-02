@@ -8,7 +8,7 @@ try {
     if ($AutoUpdate -and -not (Test-Path -LiteralPath (Join-Path $root 'installed-version.txt'))) { throw 'Run the interactive installer first.' }
     if ($AutoUpdate -and (Get-Process -Name chrome -ErrorAction SilentlyContinue)) { throw 'Chrome is running. Update deferred.' }
     # Migrate the existing desktop and Start menu shortcuts to the native player.
-    # No Spotify process is stopped, no Spotify files are patched by setup or updater.
+    # Silent updates never remove or modify Spotify. Manual replacement requires a separate confirmation.
     Set-AfterdarkNativeShortcuts $root
     # Preserve optional web mode and existing profile selection without reading session data.
     try {
@@ -30,13 +30,14 @@ try {
         try { & (Join-Path $root 'UpdateTask.ps1') -Mode Enable } catch { Write-Warning "Automatic update task registration failed: $_" }
     }
     if(-not $AutoUpdate){
-        $deps=Get-AfterdarkDependencyState
-        if(-not $deps.Spotify -or -not $deps.Spicetify){
-            try {[void](Request-AfterdarkDependencies $root)}
-            catch {
-                Add-Type -AssemblyName System.Windows.Forms
-                [void][System.Windows.Forms.MessageBox]::Show(("Afterdark installed successfully, but dependency setup needs attention: "+$_.Exception.Message+"`r`nOpen Afterdark from the Start menu to retry."),'Afterdark setup','OK','Warning')
-            }
+        try{
+            . (Join-Path $root 'SpotifyReplacement.ps1')
+            [void](Request-AfterdarkSpotifyReplacement $root -Once)
+            $deps=Get-AfterdarkDependencyState
+            if(-not $deps.Spotify -or -not $deps.Spicetify){[void](Request-AfterdarkDependencies $root)}
+        }catch{
+            Add-Type -AssemblyName System.Windows.Forms
+            [void][System.Windows.Forms.MessageBox]::Show(("Afterdark installed successfully, but Spotify setup needs attention: "+$_.Exception.Message+"`r`nUse Replace existing Spotify from the Start menu to retry."),'Afterdark setup','OK','Warning')
         }
     }
     exit 0
