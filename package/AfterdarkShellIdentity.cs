@@ -22,17 +22,14 @@ public static class AfterdarkShellIdentity {
         void SetValue(ref PropertyKey key,ref PropVariant value);
         void Commit();
     }
-    [DllImport("propsys.dll",CharSet=CharSet.Unicode)]
-    static extern int InitPropVariantFromString(string value,out PropVariant pv);
     [DllImport("ole32.dll")]
     static extern int PropVariantClear(ref PropVariant pv);
     [DllImport("shell32.dll")]
     static extern int SHGetPropertyStoreForWindow(IntPtr hwnd,ref Guid iid,[MarshalAs(UnmanagedType.Interface)]out IPropertyStore store);
     static string AppId(string edition) { return "Afterdark.Spotify."+edition; }
     static void Set(IPropertyStore store,uint id,string value) {
-        PropertyKey key=new PropertyKey(id);PropVariant pv;
-        if(String.IsNullOrEmpty(value)){pv=new PropVariant();}
-        else Marshal.ThrowExceptionForHR(InitPropVariantFromString(value,out pv));
+        PropertyKey key=new PropertyKey(id);PropVariant pv=new PropVariant();
+        if(!String.IsNullOrEmpty(value)){pv.kind=31;pv.ptr=Marshal.StringToCoTaskMemUni(value);}
         try{store.SetValue(ref key,ref pv);}finally{PropVariantClear(ref pv);}
     }
     static string Get(IPropertyStore store,uint id) {
