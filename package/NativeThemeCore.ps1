@@ -645,3 +645,50 @@ function ConvertTo-AfterdarkGlassCss {
 }
 
 
+
+function Test-OldAfterdarkEntry($Entry,[string]$Name,[string]$Folder,[int]$Major){
+    return ($null -ne $Entry -and $Entry.DisplayName -eq $Name -and
+        $Entry.InstallLocation -eq $Folder -and $Entry.DisplayVersion -match ('^'+$Major+'\.\d+\.\d+$') -and
+        $Entry.UninstallString -eq ('"'+(Join-Path $Folder 'Uninstall-Afterdark.exe')+'"'))
+}
+function Start-OldAfterdarkCleanup {
+    $parent=Join-Path $env:LOCALAPPDATA 'Afterdark'
+    $pending=@()
+    foreach($suffix in @('','Gaming')){
+        $name='Afterdark Spotify'
+        if($suffix){$name+=' Gaming Edition'}
+        foreach($major in 1,2){
+            $leaf='Spotify'+$suffix
+            $key='Afterdark'+$leaf
+            $title=$name
+            if($major -eq 2){$leaf+='Web';$key=$leaf;$title+=' Web'}
+            $path=Join-Path $parent $leaf
+            $reg='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\'+$key
+            $entry=Get-ItemProperty -LiteralPath $reg -ErrorAction SilentlyContinue
+            if(!(Test-OldAfterdarkEntry $entry $title $path $major)){continue}
+            $exe=Join-Path $path 'Uninstall-Afterdark.exe'
+            $valid=$true
+            foreach($part in @($parent,$path,$exe,(Join-Path $path 'Remove-Setup.ps1'))){
+                $item=Get-Item -LiteralPath $part -ErrorAction SilentlyContinue
+                if(!$item -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){$valid=$false;break}
+            }
+            if($valid){$pending+=[pscustomobject]@{Title=$title;Exe=$exe;Reg=$reg;Major=$major}}
+        }
+    }
+    if(!$pending.Count){return}
+    $skip=Join-Path $parent 'legacy-cleanup-declined.txt'
+    $list=($pending.Title -join [Environment]::NewLine)
+    if((Test-Path -LiteralPath $skip) -and ((Get-Content -LiteralPath $skip -Raw).Trim() -eq $list)){return}
+    $message="Remove these older Afterdark installations?"+[Environment]::NewLine+$list+[Environment]::NewLine+"Desktop Spotify and both current editions stay installed. Quit Spotify first. The original uninstallers may restart Spotify."
+    if($pending.Major -contains 2){$message+=" Remove only the old Afterdark Spotify Web extension in chrome://extensions first. Answer Y in the Web uninstaller when done."}
+    $choice=[System.Windows.Forms.MessageBox]::Show($message+" Choose No to skip permanently or Cancel to ask next launch.",'Afterdark cleanup','YesNoCancel','Question','Button3')
+    if($choice -eq 'No'){Set-Content -LiteralPath $skip -Value $list;return}
+    if($choice -ne 'Yes'){return}
+    foreach($old in $pending){
+        $proc=Start-Process -FilePath $old.Exe -WorkingDirectory (Split-Path -Parent $old.Exe) -WindowStyle Normal -PassThru -Wait
+        if($proc.ExitCode -ne 0 -or (Test-Path -LiteralPath $old.Reg)){
+            [void][System.Windows.Forms.MessageBox]::Show("Removal not confirmed for "+$old.Title+". Check Windows Installed apps before retrying.",'Afterdark cleanup')
+            break
+        }
+    }
+}

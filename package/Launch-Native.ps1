@@ -6,6 +6,7 @@ function Show-Notice([string]$message){
     [void][System.Windows.Forms.MessageBox]::Show($message,$edition.Name,'OK','Information')
 }
 try{
+    try{Start-OldAfterdarkCleanup}catch{Show-Notice ('Older installation cleanup: '+$_.Exception.Message)}
     $deps=Get-AfterdarkDependencyState
     $receipt=Get-AfterdarkThemeReceiptPath $PSScriptRoot
     $consentPath=Get-AfterdarkProvisionConsentPath $PSScriptRoot

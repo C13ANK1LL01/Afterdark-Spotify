@@ -229,3 +229,12 @@ foreach($bad in @('','afterdark-spotify-icon://select/Full/000','afterdark-spoti
     if(Get-AfterdarkIconLinkSelection $bad 'Full'){throw 'Unexpected icon URI accepted'}
 }
 Write-Host 'All 250 icon IDs in both editions and malicious/out-of-range URI rejection passed.'
+
+$legacyFolder=Join-Path $env:LOCALAPPDATA 'Afterdark\SpotifyWeb'
+$sample=[pscustomobject]@{DisplayName='Afterdark Spotify Web';DisplayVersion='2.0.0';InstallLocation=$legacyFolder;UninstallString=('"'+(Join-Path $legacyFolder 'Uninstall-Afterdark.exe')+'"')}
+if(!(Test-OldAfterdarkEntry $sample 'Afterdark Spotify Web' $legacyFolder 2)){throw 'Old web edition missed'}
+$sample.DisplayVersion='5.7.6'
+if(Test-OldAfterdarkEntry $sample 'Afterdark Spotify Web' $legacyFolder 2){throw 'Current release matched'}
+$sample.DisplayVersion='2.0.0'
+$sample.UninstallString='Spotify.exe'
+if(Test-OldAfterdarkEntry $sample 'Afterdark Spotify Web' $legacyFolder 2){throw 'Unrelated installer matched'}
