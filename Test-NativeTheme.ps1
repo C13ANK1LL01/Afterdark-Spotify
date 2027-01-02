@@ -157,3 +157,23 @@ Write-Host 'Blank-window recovery command sequence passed.'
     if(-not (Close-AfterdarkSpotifyForTheme)){throw 'No-running-Spotify shutdown should be a no-op'}
 }
 Write-Host 'Native process capture, exit-code reporting and idle shutdown passed.'
+
+& {
+    $runtimeRoot=Join-Path ([IO.Path]::GetTempPath()) ('AfterdarkSpicetifyRuntime-'+[Guid]::NewGuid().ToString('N'))
+    $script:runtimeCli=Join-Path $runtimeRoot 'spicetify.exe'
+    New-Item -ItemType Directory -Path $runtimeRoot -Force | Out-Null
+    Set-Content -LiteralPath $script:runtimeCli -Value 'fixture'
+    if(Test-AfterdarkSpicetifyRuntime $script:runtimeCli){throw 'Executable without jsHelper files must be rejected'}
+    function Find-AfterdarkSpicetify {return $script:runtimeCli}
+    function Install-AfterdarkDirectCli {
+        $helper=Join-Path $runtimeRoot 'jsHelper'
+        New-Item -ItemType Directory -Path $helper -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $helper 'homeConfig.js') -Value 'fixture'
+        Set-Content -LiteralPath (Join-Path $helper 'expFeatures.js') -Value 'fixture'
+        return $script:runtimeCli
+    }
+    if((Install-AfterdarkSpicetify) -ne $script:runtimeCli){throw 'Incomplete CLI repair returned wrong executable'}
+    if(-not (Test-AfterdarkSpicetifyRuntime $script:runtimeCli)){throw 'Complete jsHelper runtime was not detected'}
+    Remove-Item -LiteralPath $runtimeRoot -Recurse -Force
+}
+Write-Host 'Spicetify jsHelper completeness detection and repair passed.'
