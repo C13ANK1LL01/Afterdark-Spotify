@@ -146,3 +146,14 @@ if((Get-AfterdarkCliSummary $trace) -ne 'error Access is denied'){throw 'CLI pro
     }
 }
 Write-Host 'Blank-window recovery command sequence passed.'
+
+& {
+    $cmd=Join-Path $env:WINDIR 'System32/cmd.exe'
+    $captured=Invoke-AfterdarkSpicetify $cmd @('/c','echo','Afterdark CLI capture passed')
+    if($captured -notmatch 'Afterdark CLI capture passed'){throw 'Native CLI stdout capture failed'}
+    $failed=$false
+    try{[void](Invoke-AfterdarkSpicetify $cmd @('/c','exit','7'))}catch{$failed=$_.Exception.Message -match 'exit 7'}
+    if(-not $failed){throw 'Native CLI exit code was not preserved'}
+    if(-not (Close-AfterdarkSpotifyForTheme)){throw 'No-running-Spotify shutdown should be a no-op'}
+}
+Write-Host 'Native process capture, exit-code reporting and idle shutdown passed.'
