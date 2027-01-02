@@ -1,4 +1,4 @@
-((catalog,edition,revision)=>{
+((catalog,edition,revision,installedIcon)=>{
  'use strict';
  const PAGE_SIZE=36;
  function luminance(hex){
@@ -46,29 +46,32 @@
    const ui=host.attachShadow({mode:'open'});
    ui.innerHTML='<style>'+
      ':host{font:14px system-ui;color:var(--ad-panel-text,#fff)}'+
-     'button,input,select{font:inherit;color:inherit;background:var(--ad-panel,#242531);border:1px solid var(--ad-outline,#ffffff25);padding:9px 12px;border-radius:10px}'+
+     'button,input,select,#apply-icon{font:inherit;color:inherit;background:var(--ad-panel,#242531);border:1px solid var(--ad-outline,#ffffff25);padding:9px 12px;border-radius:10px}'+
      'button,select,input[type=checkbox]{cursor:pointer}button:hover,button[aria-pressed=true]{background:var(--ad-hover,#394845);border-color:var(--ad-accent,#85f3ce)}button:disabled{opacity:.45;cursor:default}'+
      '#toggle{border-radius:30px;box-shadow:0 3px 14px #0005;font-weight:700;color:var(--ad-panel-readable-accent,#a5ffe1);border-color:var(--ad-accent,#86ffdc)}'+
      'dialog{background:var(--ad-panel,#111219);color:var(--ad-panel-text,#fff);width:min(570px,84vw);max-height:85vh;border:1px solid var(--ad-outline,#ffffff30);border-radius:18px;padding:20px;box-shadow:0 20px 70px #0008}'+
      'dialog::backdrop{background:#0007}header,section,footer,nav{display:flex;gap:8px;align-items:center;justify-content:space-between}strong{font-size:20px}section{margin:14px 0}input[type=search]{flex:1;min-width:0}select{max-width:42%}'+
      'main{height:min(43vh,420px);overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;contain:layout paint}main button{text-align:left;font-size:13px;min-width:0}i{display:block;height:24px;border-radius:6px;margin-bottom:5px}'+
-     'nav{margin-top:10px;font-size:13px}footer{margin-top:12px;font-size:13px;flex-wrap:wrap}label{display:flex;align-items:center;gap:6px}input[type=checkbox]{accent-color:var(--ad-accent);margin:0;width:16px;height:16px}'+
+     'nav{margin-top:10px;font-size:13px}footer{margin-top:12px;font-size:13px;flex-wrap:wrap}.mode-switch{display:flex;gap:6px;margin-top:12px}.mode-switch button{flex:1}.icon-preview{width:40px;height:40px;object-fit:contain;display:inline-block;vertical-align:middle;margin-right:8px}.settings-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%}.settings-row[hidden]{display:none}#apply-icon{font-weight:700;text-decoration:none;color:var(--ad-panel-readable-accent);cursor:pointer}#icon-help{width:100%;font-size:12px;line-height:1.4}label{display:flex;align-items:center;gap:6px}input[type=checkbox]{accent-color:var(--ad-accent);margin:0;width:16px;height:16px}'+
      ':host-context(.afterdark-reduce-effects) #toggle,:host-context(.afterdark-reduce-effects) dialog{box-shadow:none}'+
      '@media(max-width:440px){dialog{padding:12px}main{grid-template-columns:1fr}section{flex-wrap:wrap}select{max-width:100%}}'+
      '</style><button id="toggle" aria-label="Open Afterdark themes">◈ Themes</button>'+
-     '<dialog aria-label="Afterdark themes"><header><strong>Afterdark Themes</strong><button id="close" aria-label="Close">✕</button></header>'+
+     '<dialog aria-label="Afterdark themes and icons"><header><strong>Afterdark</strong><button id="close" aria-label="Close">✕</button></header>'+
+     '<div class="mode-switch" role="group" aria-label="Customization"><button id="themes-tab" aria-pressed="true">Themes</button><button id="icons-tab" aria-pressed="false">App icons</button></div>'+
      '<section><input type="search" placeholder="Search all 250 themes" aria-label="Search themes"><select aria-label="Category"><option value="">All categories</option></select></section>'+
      '<main aria-label="Available themes"></main><nav aria-label="Theme pages"><button id="prev" aria-label="Previous page">Previous</button><span id="count" aria-live="polite"></span><button id="next" aria-label="Next page">Next</button></nav>'+
-     '<footer><span id="active" aria-live="polite"></span><button id="reset">Reset to Studio</button><label title="Use solid surfaces instead of wallpaper, blur and animated effects"><input id="reduce" type="checkbox"> Performance mode</label></footer></dialog>';
+     '<footer><div class="settings-row" id="theme-settings"><span id="active" aria-live="polite"></span><button id="reset">Reset to Studio</button><label title="Use solid surfaces instead of wallpaper, blur and animated effects"><input id="reduce" type="checkbox"> Performance mode</label></div>'+
+     '<div class="settings-row" id="icon-settings" hidden><span id="icon-selection" aria-live="polite"></span><a id="apply-icon" target="_blank" rel="noopener noreferrer">Apply shortcut icon</a><span id="icon-help">If Windows does not open, use Start → Afterdark → Change shortcut icon and enter the selected ID.</span></div></footer></dialog>';
    document.body.append(host);
    const q=s=>ui.querySelector(s), panel=q('dialog'),search=q('input[type=search]'),filter=q('select'),list=q('main');
    const key='afterdark.palette.'+edition;
-   let active='',page=0,matched=[],saved;
+   let active='',page=0,matched=[],saved,mode='themes',candidateIcon='221';
    try{saved=JSON.parse(localStorage.getItem(key))}catch{}
    const validSave=saved?.revision===revision;
    let reduced=validSave&&typeof saved.reduced==='boolean'?saved.reduced:studioReduced;
    const items=catalog;
    const byId=new Map(items.map(t=>[t.id,t]));
+   if(byId.has(installedIcon))candidateIcon=installedIcon;
    const paletteVars=['--ad-base','--ad-panel','--ad-accent','--ad-edge','--ad-backdrop','--ad-glass-main','--ad-glass-side','--ad-glass-card','--ad-glass-hover','--ad-glass-chrome'];
    for(const category of [...new Set(items.map(t=>t.category))].sort())filter.add(new Option(category,category));
    const set=(name,value)=>root.style.setProperty(name,value,'important');
@@ -97,32 +100,61 @@
      q('#active').textContent=t?t.name:'Theme Studio settings';
      for(const b of list.children)if(b.dataset.id)b.setAttribute('aria-pressed',b.dataset.id===active);
    }
+   function updateIcon(t){
+     if(!t||!byId.has(t.id)||!/^[0-9]{3}$/.test(t.id)||Number(t.id)<1||Number(t.id)>250)return;
+     candidateIcon=t.id;
+     q('#icon-selection').textContent=t.name+' (ID '+t.id+')';
+     q('#apply-icon').href='afterdark-spotify-icon://select/'+(edition==='Gaming'?'Gaming':'Full')+'/'+t.id;
+     for(const b of list.children)if(b.dataset.id&&mode==='icons')b.setAttribute('aria-pressed',b.dataset.id===candidateIcon);
+   }
+   function changeMode(next){
+     mode=next;search.value='';filter.value='';
+     const icons=next==='icons';
+     q('#themes-tab').setAttribute('aria-pressed',!icons);q('#icons-tab').setAttribute('aria-pressed',icons);
+     q('#theme-settings').hidden=icons;q('#icon-settings').hidden=!icons;
+     search.placeholder=icons?'Search all 250 icons or enter an ID':'Search all 250 themes';
+     search.setAttribute('aria-label',icons?'Search app icons':'Search themes');
+     list.setAttribute('aria-label',icons?'Available app icons':'Available themes');
+     if(icons)updateIcon(byId.get(candidateIcon));
+     filterItems();
+   }
    function render(){
      const total=matched.length,pages=Math.max(1,Math.ceil(total/PAGE_SIZE));
      page=Math.min(page,pages-1);
      const start=page*PAGE_SIZE,frag=document.createDocumentFragment();
      for(const t of matched.slice(start,start+PAGE_SIZE)){
-       const b=document.createElement('button'),swatch=document.createElement('i');
-       swatch.style.background='linear-gradient(115deg,'+t.colors.join(',')+')';
-       b.append(swatch,t.name);b.dataset.id=t.id;b.setAttribute('aria-pressed',active===t.id);frag.append(b);
+       const b=document.createElement('button');
+       if(mode==='icons'){
+         const preview=document.createElement('img');
+         preview.className='icon-preview';preview.alt='';preview.width=40;preview.height=40;preview.loading='lazy';preview.decoding='async';
+         if(typeof t.iconPreview==='string')preview.src='data:image/png;base64,'+t.iconPreview;
+         b.append(preview,t.name);b.setAttribute('aria-pressed',candidateIcon===t.id);
+       }else{
+         const swatch=document.createElement('i');swatch.style.background='linear-gradient(115deg,'+t.colors.join(',')+')';
+         b.append(swatch,t.name);b.setAttribute('aria-pressed',active===t.id);
+       }
+       b.dataset.id=t.id;frag.append(b);
      }
-     if(!total){const msg=document.createElement('span');msg.textContent='No matching themes';frag.append(msg)}
+     if(!total){const msg=document.createElement('span');msg.textContent=mode==='icons'?'No matching icons':'No matching themes';frag.append(msg)}
      list.replaceChildren(frag);list.scrollTop=0;
-     q('#count').textContent=total?(start+1)+'–'+Math.min(start+PAGE_SIZE,total)+' of '+total+' themes':'0 themes';
+     const kind=mode==='icons'?'icons':'themes';
+     q('#count').textContent=total?(start+1)+'–'+Math.min(start+PAGE_SIZE,total)+' of '+total+' '+kind:'0 '+kind;
      q('#prev').disabled=page===0;q('#next').disabled=page>=pages-1;
    }
    function filterItems(){
      const term=search.value.trim().toLowerCase(),category=filter.value;
-     matched=items.filter(t=>(!category||t.category===category)&&t.name.toLowerCase().includes(term));
+     matched=items.filter(t=>(!category||t.category===category)&&(t.name.toLowerCase().includes(term)||(mode==='icons'&&t.id.includes(term))));
      page=0;render();
    }
    list.addEventListener('click',e=>{
      const button=e.target.closest('button[data-id]');
      if(!button)return;
-     const t=byId.get(button.dataset.id);if(t){apply(t);persist()}
+     const t=byId.get(button.dataset.id);if(t){if(mode==='icons')updateIcon(t);else{apply(t);persist()}}
    });
    q('#prev').onclick=()=>{if(page>0){page--;render()}};
    q('#next').onclick=()=>{if((page+1)*PAGE_SIZE<matched.length){page++;render()}};
+   q('#themes-tab').onclick=()=>changeMode('themes');
+   q('#icons-tab').onclick=()=>changeMode('icons');
    search.oninput=filter.onchange=filterItems;
    q('#toggle').onclick=()=>{filterItems();panel.showModal();search.focus({preventScroll:true})};
    q('#close').onclick=()=>panel.close();
@@ -135,4 +167,4 @@
  // One mount after the body exists. No polling, DOM observers, or background
  // rendering. The picker only builds preview nodes while its dialog is open.
  if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount,{once:true});
-})(__AD_ITEMS__,__AD_EDITION__,"__AD_REVISION__");
+})(__AD_ITEMS__,__AD_EDITION__,"__AD_REVISION__","__AD_ICON_ID__");

@@ -256,6 +256,17 @@ function Get-AfterdarkIconId {
     if ($IconId -notmatch '^\d{3}$' -or [int]$IconId -lt 1 -or [int]$IconId -gt 250){$IconId='221'}
     return $IconId
 }
+# URI input is untrusted. Only a literal installed edition and a numeric
+# catalogue ID are accepted; no path, command, percent encoding or query.
+function Get-AfterdarkIconLinkSelection {
+    param([string]$IconUri,[string]$Edition)
+    if($IconUri.Length -gt 80){return $null}
+    $m=[regex]::Match($IconUri,'\Aafterdark-spotify-icon://select/(Full|Gaming)/([0-9]{3})/?\z',[Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if(-not $m.Success -or $m.Groups[1].Value -ine $Edition){return $null}
+    $id=$m.Groups[2].Value
+    if([int]$id -lt 1 -or [int]$id -gt 250){return $null}
+    return $id
+}
 function Set-AfterdarkNativeShortcuts {
     param([string]$InstallDir,[string]$IconId)
     $e=Get-AfterdarkEdition $InstallDir
@@ -393,7 +404,7 @@ function Set-AfterdarkSpotifyTheme {
     $picker=Get-Content -LiteralPath (Join-Path $InstallDir 'native-picker.js') -Raw -Encoding UTF8
     $settingsFile=Join-Path $InstallDir 'native-theme-settings.json'
     $revision=if(Test-Path -LiteralPath $settingsFile){(Get-Item -LiteralPath $settingsFile).LastWriteTimeUtc.Ticks.ToString()}else{'default'}
-    [IO.File]::WriteAllText((Join-Path $target 'theme.js'),$picker.Replace('__AD_REVISION__',$revision),[Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $target 'theme.js'),$picker.Replace('__AD_REVISION__',$revision).Replace('__AD_ICON_ID__',(Get-AfterdarkIconId $InstallDir)),[Text.UTF8Encoding]::new($false))
     $backup=Join-Path $env:APPDATA 'spicetify\Backup\xpui.spa'
     $marker=Join-Path $InstallDir 'repair-565-visual-only.done'
     # A one-time rebuild discards old preprocessed files that may have caused

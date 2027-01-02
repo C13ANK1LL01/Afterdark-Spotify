@@ -90,6 +90,16 @@ jobs:
           if(!(Test-Path -LiteralPath $shortcut) -or !(Test-Path -LiteralPath $studio) -or !(Test-Path -LiteralPath $replacement)){throw 'Installer shortcuts missing'}
           $shell=New-Object -ComObject WScript.Shell
           if($shell.CreateShortcut($shortcut).Arguments -notmatch 'Launch-Native.ps1'){throw 'Native shortcut invalid'}
+          $uriCommand=(Get-Item -LiteralPath 'HKCU:\Software\Classes\afterdark-spotify-icon\shell\open\command').GetValue('')
+          if($uriCommand -notlike '*Apply-Icon-Link.ps1*' -or $uriCommand -notlike '*"%1"*'){throw 'Per-user icon handler registration failed'}
+          if(!(Test-Path -LiteralPath (Join-Path $root 'Apply-Icon-Link.ps1'))){throw 'Missing installed icon handler'}
+          . (Join-Path $root 'NativeThemeCore.ps1')
+          $originalIcon=Get-AfterdarkIconId $root
+          try{
+            Set-AfterdarkNativeShortcuts $root '250'
+            if($shell.CreateShortcut($shortcut).IconLocation -notmatch '250\.ico'){throw 'Shortcut icon was not updated'}
+            if((Get-AfterdarkIconId $root) -cne '250'){throw 'Shortcut icon selection was not persisted'}
+          }finally{Set-AfterdarkNativeShortcuts $root $originalIcon}
           & (Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe') -NoLogo -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $root 'Native-Themes.ps1') -SelfTest
           if($LASTEXITCODE -ne 0){throw 'Installed theme studio failed'}
       - name: Publish releases

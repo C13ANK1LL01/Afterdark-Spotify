@@ -64,7 +64,32 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await style('.Root__now-playing-bar','backdropFilter'),'blur(8px)');
  await host.locator('#close').click();await host.locator('dialog').waitFor({state:'hidden'});await list.first().waitFor({state:'detached'});assert.equal(await list.count(),0);
  await p.reload();await load();assert.equal(await toggle.count(),1);assert(!(await perf()));assert.equal((await rootVal('--ad-base')).toLowerCase(),bg.toLowerCase());
- await toggle.click();assert.equal(await list.count(),36);await host.locator('select').selectOption(catalog[0].category);assert.match(await host.locator('#count').innerText(),/70 themes/);
+ await toggle.click();assert.equal(await list.count(),36);
+ const baseBeforeIcons=await rootVal('--ad-base');
+ await host.locator('#icons-tab').click();assert.equal(await list.count(),36);
+ assert.equal(await host.locator('main img').count(),36);
+ const firstPreview=host.locator('main img').first();
+ assert.match(await firstPreview.getAttribute('src'),/^data:image\/png;base64,/);
+ await p.waitForFunction(()=>{const im=document.querySelector('#afterdark-picker').shadowRoot.querySelector('main img');return im.complete&&im.naturalWidth===40&&im.naturalHeight===40});
+ let iconIds=[];
+ for(;;){
+   const ids=await list.evaluateAll(nodes=>nodes.map(n=>n.dataset.id));
+   assert(ids.length<=36);iconIds.push(...ids);
+   if(await host.locator('#next').isDisabled())break;
+   await host.locator('#next').click();
+ }
+ assert.deepEqual(iconIds,catalog.map(t=>t.id));
+ await host.locator('input[type=search]').fill('250');assert.equal(await list.count(),1);
+ await list.first().click();assert.match(await host.locator('#icon-selection').innerText(),/ID 250/);
+ const edition=fs.readFileSync('dist/desktop-package/edition.txt','utf8').trim();
+ assert.equal(await host.locator('#apply-icon').getAttribute('href'),'afterdark-spotify-icon://select/'+edition+'/250');
+ assert.equal(await host.locator('#apply-icon').getAttribute('target'),'_blank');
+ assert.equal(await rootVal('--ad-base'),baseBeforeIcons,'Icon choice must not change the theme');
+ await host.locator('#close').click();await host.locator('main img').first().waitFor({state:'detached'});
+ assert.equal(await host.locator('main img').count(),0);
+ await toggle.click();await host.locator('#themes-tab').click();
+ assert.equal(await host.locator('main img').count(),0);assert.equal(await list.count(),36);
+ await host.locator('select').selectOption(catalog[0].category);assert.match(await host.locator('#count').innerText(),/70 themes/);
  await host.locator('input[type=search]').fill('not a theme');assert.equal(await list.count(),0);
  await host.locator('#reset').click();assert.equal(await rootVal('--ad-base'),'#10151f');assert(await perf());
  await p.keyboard.press('Escape');assert(!await host.locator('dialog').isVisible());assert.equal(await list.count(),0);
@@ -75,6 +100,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p2.goto('https://fixture.test/');await p2.addScriptTag({path:'dist/desktop-package/native-picker.js'});await p2.locator('#toggle').click();await p2.locator('#afterdark-picker main button').first().click();
  assert((await p2.locator('html').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('afterdark-wallpapers/full.jpg'));
  await p2.locator('#reduce').check();assert.equal(await p2.locator('html').evaluate(el=>getComputedStyle(el).backgroundImage),'none');
- console.log('Picker: 250 unique themes, 36 preview limit, no closed-menu previews, full surface colors, contrast, persistence, performance and wallpaper mode passed.');
+ console.log('Picker: 250 unique themes, 36 preview limit, no closed-menu previews, full surface colors, contrast, persistence, performance, wallpaper and independent 250-icon browsing passed.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

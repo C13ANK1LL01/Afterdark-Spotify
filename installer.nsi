@@ -72,6 +72,11 @@ Section "Install"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SpotifyNative" "Publisher" "Afterdark"
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SpotifyNative" "NoModify" 1
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SpotifyNative" "NoRepair" 1
+  ; On-demand, current-user icon selection only. No service or listener.
+  WriteRegStr HKCU "Software\Classes\afterdark-spotify-icon" "" "URL:Afterdark Spotify icon selection"
+  WriteRegStr HKCU "Software\Classes\afterdark-spotify-icon" "URL Protocol" ""
+  WriteRegStr HKCU "Software\Classes\afterdark-spotify-icon" "AfterdarkInstallPath" "$INSTDIR"
+  WriteRegStr HKCU "Software\Classes\afterdark-spotify-icon\shell\open\command" "" '"$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File "$INSTDIR\Apply-Icon-Link.ps1" "%1"'
   ; Remove only the superseded Afterdark executable payload after successful setup.
   RMDir /r "$INSTDIR\app"
   CreateDirectory "$SMPROGRAMS\Afterdark"
@@ -111,6 +116,9 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\Afterdark\Afterdark Spotify - Change shortcut icon.lnk"
   RMDir "$SMPROGRAMS\Afterdark"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SpotifyNative"
+  ReadRegStr $0 HKCU "Software\Classes\afterdark-spotify-icon" "AfterdarkInstallPath"
+  StrCmp $0 "$INSTDIR" 0 +2
+  DeleteRegKey HKCU "Software\Classes\afterdark-spotify-icon"
   ; Only remove Afterdark files; never remove Chrome profile or Spotify.
   RMDir /r "$INSTDIR\app"
   RMDir /r "$INSTDIR\extension"
@@ -120,6 +128,8 @@ Section "Uninstall"
   Delete "$INSTDIR\Approve-Themes.ps1"
   Delete "$INSTDIR\Approve-Themes.cmd"
   Delete "$INSTDIR\Set-Shortcut-Icon.ps1"
+  Delete "$INSTDIR\Apply-Icon-Link.ps1"
+  Delete "$INSTDIR\native-picker.js"
   Delete "$INSTDIR\Set-Shortcut-Icon.cmd"
   Delete "$INSTDIR\chrome-profile.json"
   Delete "$INSTDIR\shortcut-icon.txt"

@@ -216,3 +216,15 @@ foreach($wallpaper in @($false,$true)){
     if($expected.Count -ne 0){throw 'Incomplete compatibility settings'}
 }
 Write-Host 'Visual-only compatibility configuration and drift detection passed.'
+
+# Icon protocol accepts only exact, in-range catalogue IDs for this edition.
+foreach($edition in @('Full','Gaming')){
+    foreach($icon in $catalog){
+        $uri='afterdark-spotify-icon://select/'+$edition+'/'+$icon.id
+        if((Get-AfterdarkIconLinkSelection $uri $edition) -cne $icon.id){throw 'Valid icon URI rejected'}
+    }
+}
+foreach($bad in @('','afterdark-spotify-icon://select/Full/000','afterdark-spotify-icon://select/Full/251','afterdark-spotify-icon://select/Full/1','afterdark-spotify-icon://select/Gaming/001','afterdark-spotify-icon://select/Full/001?run=anything','afterdark-spotify-icon://select/Full/001#foo','afterdark-spotify-icon://select/Full/%30%30%31','afterdark-spotify-icon://select/Full/../001','afterdark-spotify-icon://select/Full/001" -File other.ps1','https://select/Full/001','afterdark-spotify-icon://other/Full/001')){
+    if(Get-AfterdarkIconLinkSelection $bad 'Full'){throw 'Unexpected icon URI accepted'}
+}
+Write-Host 'All 250 icon IDs in both editions and malicious/out-of-range URI rejection passed.'

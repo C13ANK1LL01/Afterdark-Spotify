@@ -11,7 +11,9 @@ $statePath=Join-Path $PSScriptRoot 'native-theme-settings.json'
 $old=$null
 if(Test-Path -LiteralPath $statePath){try{$old=Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json}catch{}}
 $script:state=Get-AfterdarkThemeState $old $catalog
-if(-not $old){$script:state.icon=Get-AfterdarkIconId $PSScriptRoot}
+# The installed shortcut choice is authoritative, including changes made
+# from the in-client icon picker rather than this Studio.
+if((Test-Path -LiteralPath (Join-Path $PSScriptRoot 'shortcut-icon.txt')) -or -not $old){$script:state.icon=Get-AfterdarkIconId $PSScriptRoot}
 $script:visible=@()
 $script:sync=$false
 $script:colorButtons=@{}
