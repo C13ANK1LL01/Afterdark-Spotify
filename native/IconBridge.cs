@@ -69,7 +69,11 @@ internal static class IconBridge {
                 UIntPtr result;
                 var r1=SendMessageTimeout(hwnd,0x80,new UIntPtr(1),big,2,500,out result);
                 var r2=SendMessageTimeout(hwnd,0x80,new UIntPtr(0),small,2,500,out result);
-                changed |= r1!=IntPtr.Zero && r2!=IntPtr.Zero;
+                string identity=Read("spotify-taskbar-id.txt");
+                string ps=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"System32","WindowsPowerShell","v1.0","powershell.exe");
+                string launch="\""+ps+"\" -NoLogo -NoProfile -WindowStyle Hidden -STA -ExecutionPolicy Bypass -File \""+Path.Combine(root,"Launch-Native.ps1")+"\"";
+                bool tagged=identity.Length>0&&identity.Length<=128&&AfterdarkShellIdentity.TagWindow(hwnd,identity,launch,edition=="Gaming"?"Afterdark Spotify Gaming Edition":"Afterdark Spotify",path);
+                changed |= tagged && r1!=IntPtr.Zero && r2!=IntPtr.Zero;
             } catch {}
         }
         return changed;
@@ -99,7 +103,8 @@ internal static class IconBridge {
                     string id=path.Substring(7);
                     if(!Apply(id)){Reply(s,500,origin,"{\"ok\":false}");return;}
                     bool win=ApplyWindowIcon(id);
-                    Reply(s,200,origin,"{\"ok\":true,\"id\":\""+id+"\",\"version\":\""+version+"\",\"windowIcon\":"+(win?"true":"false")+"}");return;
+                    int shortcutCount=0;try{Int32.TryParse(Read("spotify-shortcut-count.txt"),out shortcutCount);}catch{}
+                    Reply(s,200,origin,"{\"ok\":true,\"id\":\""+id+"\",\"version\":\""+version+"\",\"windowIcon\":"+(win?"true":"false")+",\"spotifyShortcuts\":"+shortcutCount+"}");return;
                 }
                 Reply(s,405,origin,"{}");
             }catch{}
@@ -110,7 +115,7 @@ internal static class IconBridge {
         try {
             edition=Read("edition.txt");version=Read("release-version.txt");token=Read("icon-bridge-token.txt");
             if((edition!="Full"&&edition!="Gaming")||!Regex.IsMatch(version,@"\A[0-9]+\.[0-9]+\.[0-9]+\z")||!Regex.IsMatch(token,@"\A[a-f0-9]{64}\z"))return;
-            port=edition=="Full"?47641:47642;
+            port=edition=="Full"?47651:47652;
             var listener=new TcpListener(IPAddress.Loopback,port);listener.Start(5);
             try {
                 // Test mode is invoked only by the Windows CI process, no remote endpoint

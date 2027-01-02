@@ -10,9 +10,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    window.fetch=async (url,opts)=>{
      if(window.fail)throw Error('Blocked');
      if(opts.headers['X-Afterdark-Token']!=='a'.repeat(64)||opts.credentials!=='omit')throw Error('Missing authorization');
-     if(url===('http://127.0.0.1:'+(edition==='Gaming'?47642:47641)+'/status'))return new Response(JSON.stringify({ok:true,id:window.selected,version}));
+     if(url===('http://127.0.0.1:'+(edition==='Gaming'?47652:47651)+'/status'))return new Response(JSON.stringify({ok:true,id:window.selected,version}));
      if(opts.method!=='POST'||!url.endsWith('/apply/250'))throw Error('Wrong action');
-     window.applied.push(url);window.selected='250';return new Response(JSON.stringify({ok:true,id:'250',version,windowIcon:true}));
+     window.applied.push(url);window.selected='250';return new Response(JSON.stringify({ok:true,id:'250',version,windowIcon:true,spotifyShortcuts:2}));
    };
  },{version,edition});
  await p.addScriptTag({content:fs.readFileSync('dist/desktop-package/native-picker.js','utf8').replace('__AD_BRIDGE_TOKEN__',token).replace('__AD_ICON_ID__','221')});
@@ -24,6 +24,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await host.locator('#apply-icon').click();
  await host.locator('#icon-help').filter({hasText:'Applied'}).waitFor();
  assert.match(await host.locator('#icon-selection').textContent(),/applied/);
+ assert.match(await host.locator('#icon-help').textContent(),/Updated 2 Spotify shortcut/);
  assert.equal(await p.evaluate(()=>window.selected),'250');assert.equal(await p.evaluate(()=>window.applied.length),1);
  await p.evaluate(()=>window.fail=true);await host.locator('#apply-icon').click();
  await host.locator('#icon-help').filter({hasText:'could not confirm'}).waitFor();

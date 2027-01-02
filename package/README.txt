@@ -29,3 +29,5 @@ Version 5.7.1: All 250 shortcut icons use the original illustrated scene inside 
 Applying an icon updates matching Afterdark desktop, Start menu and existing pinned taskbar shortcuts, without modifying unrelated pins. Pin the Afterdark Native shortcut (not official Spotify) and repin if Windows caches the old icon. The live official Spotify process can retain Spotify's existing taskbar icon.
 
 Icon repair: Afterdark opens a small loopback-only icon helper for the Spotify session. The in-client picker shows the loaded version and verifies the selected Windows shortcut icon. Close Spotify from its tray menu and reopen Afterdark after upgrading. If Spotify blocks local requests, open Start > Afterdark > Theme Studio and set the shortcut icon there. Official Spotify executable is not modified.
+
+Apply icon also updates current-user shortcuts to the actual Spotify desktop app and matching pinned links. Both Afterdark editions share those Spotify shortcuts; the last selection wins. Original link icons can be restored when uninstalling. The Spotify executable is never edited.

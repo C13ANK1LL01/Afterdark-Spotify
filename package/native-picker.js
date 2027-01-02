@@ -66,7 +66,7 @@
    const q=s=>ui.querySelector(s), panel=q('dialog'),search=q('input[type=search]'),filter=q('select'),list=q('main');
    const key='afterdark.palette.'+edition;
    let active='',page=0,matched=[],saved,mode='themes',candidateIcon='221',confirmedIcon='',requestNumber=0;
-   const bridgeURL='http://127.0.0.1:'+(edition==='Gaming'?47642:47641);
+   const bridgeURL='http://127.0.0.1:'+(edition==='Gaming'?47652:47651);
    const bridgeReady=/^[a-f0-9]{64}$/.test(bridgeToken);
    async function bridge(path,method='GET'){
      if(!bridgeReady)throw new Error('Afterdark helper not initialized');
@@ -194,7 +194,7 @@
        }
        if(data.id!==id)throw new Error('Windows did not confirm the selected icon');
        confirmedIcon=id;updateIcon(byId.get(candidateIcon));
-       help.textContent='Applied '+byId.get(id).name+' to Afterdark shortcuts.'+(data.windowIcon?' Spotify window icon updated where supported.':' The running Spotify icon may still be controlled by Windows.');
+       help.textContent='Applied '+byId.get(id).name+'. '+(data.spotifyShortcuts>0?'Updated '+data.spotifyShortcuts+' Spotify shortcut(s) and Afterdark.':'No existing Spotify shortcut found; Afterdark updated.')+(data.windowIcon?' Windows taskbar identity refreshed.':' Windows may cache the running taskbar icon.');
      }catch{
        help.textContent='Afterdark could not confirm the change. Press Apply icon to retry.';
      }finally{button.disabled=false;button.removeAttribute('aria-busy')}

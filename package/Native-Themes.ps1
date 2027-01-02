@@ -301,7 +301,7 @@ $fav.Add_Click({
 $resetColors.Add_Click({$script:state.custom=[ordered]@{};Update-Preview})
 $iconPicker.Add_SelectedIndexChanged({if($iconPicker.SelectedIndex -ge 0){$script:state.icon=$catalog[$iconPicker.SelectedIndex].id;Update-Icon}})
 $iconApply.Add_Click({
-    try{Set-AfterdarkNativeShortcuts $PSScriptRoot $script:state.icon;Save-State;$status.Text='Desktop, Start and matching pinned Afterdark icons updated. Repin if Windows caches the old icon.'}catch{Show-Error $_.Exception.Message}
+    try{Set-AfterdarkNativeShortcuts $PSScriptRoot $script:state.icon;[void](Set-AfterdarkSpotifyShortcutIcons $PSScriptRoot $script:state.icon);Save-State;$status.Text='Spotify and Afterdark shortcut icons updated.'}catch{Show-Error $_.Exception.Message}
 })
 $performanceToggle.Add_CheckedChanged({$script:state.performanceMode=$performanceToggle.Checked;Update-Preview})
 $help.Add_Click({Start-Process 'https://spicetify.app/docs/getting-started'})

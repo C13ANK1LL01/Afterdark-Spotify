@@ -30,6 +30,7 @@ try{
     $choice=[System.Windows.Forms.MessageBox]::Show($owner,$message,$title,[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if($choice -ne [System.Windows.Forms.DialogResult]::Yes){exit 0}
     Set-AfterdarkNativeShortcuts $PSScriptRoot $id
+    [void](Set-AfterdarkSpotifyShortcutIcons $PSScriptRoot $id)
     [void][System.Windows.Forms.MessageBox]::Show($owner,'Afterdark shortcut icon updated. If Windows still shows a cached icon, unpin and pin the updated Afterdark shortcut again. The running Spotify process icon is not changed.',$title,'OK','Information')
     exit 0
 }catch{

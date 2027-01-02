@@ -1,4 +1,5 @@
 . (Join-Path $PSScriptRoot "SpotifyReplacement.ps1")
+. (Join-Path $PSScriptRoot 'SpotifyIconTargets.ps1')
 # Native Spotify launcher and strictly cosmetic Spicetify theme support.
 # This module never handles Spotify credentials, audio, DRM, downloads or ads.
 function Get-AfterdarkEdition {
@@ -24,9 +25,13 @@ function Get-AfterdarkIconBridgeToken {
 }
 function Start-AfterdarkIconBridge {
     param([string]$InstallDir)
-    if(Test-Path -LiteralPath (Join-Path $InstallDir 'IconBridge-v1.exe') -PathType Leaf){
+    if(Test-Path -LiteralPath (Join-Path $InstallDir 'IconBridge-v2.exe') -PathType Leaf){
+        $legacy=Join-Path $InstallDir 'IconBridge-v1.exe'
+        Get-Process -Name 'IconBridge-v1' -ErrorAction SilentlyContinue | ForEach-Object {
+            try{if($_.Path -ieq $legacy){Stop-Process -Id $_.Id -ErrorAction Stop}}catch{}
+        }
         [void](Get-AfterdarkIconBridgeToken $InstallDir)
-        Start-Process -FilePath (Join-Path $InstallDir 'IconBridge-v1.exe') -WindowStyle Hidden
+        Start-Process -FilePath (Join-Path $InstallDir 'IconBridge-v2.exe') -WindowStyle Hidden
     }
 }
 
