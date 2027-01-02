@@ -53,5 +53,10 @@
  q('header button').onclick=()=>panel.close();
  q('footer button').onclick=()=>apply(null);
  }
- if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount,{once:true});
+ let tries=0;
+ function ready(){
+   if(document.querySelector('.Root__top-container,.Root__now-playing-bar,[data-testid="now-playing-bar"],#main [role="navigation"]'))mount();
+   else if(++tries<240)setTimeout(ready,250);
+ }
+ ready();
 })(__AD_ITEMS__,__AD_EDITION__,"__AD_REVISION__");

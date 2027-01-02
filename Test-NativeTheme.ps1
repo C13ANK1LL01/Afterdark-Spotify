@@ -115,3 +115,21 @@ if($LASTEXITCODE -ne 0){throw 'Native theme studio failed to initialize.'}
 & (Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe') -NoLogo -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'tests/Test-NativeWallpaper.ps1')
 if($LASTEXITCODE -ne 0){throw 'Native 4K wallpaper test failed.'}
 
+
+$trace="System.Management.Automation.RemoteException`r`n"+("Patching files 1/306 0% 0s`r"*306)+"error Access is denied"
+if((Get-AfterdarkCliSummary $trace) -ne 'error Access is denied'){throw 'CLI progress obscures the error'}
+& {
+    function Invoke-AfterdarkSpicetify($Cli,$Arguments){
+        if($Arguments[0] -eq 'auto'){
+            $failure=[Exception]::new('test failure')
+            $failure.Data['BackupReady']=($Cli -eq 'ready')
+            throw $failure
+        }
+        if($Arguments[0] -ne 'apply'){throw 'Unexpected retry'}
+        return 'recovered'
+    }
+    if((Invoke-AfterdarkThemeApply 'ready') -ne 'recovered'){throw 'Retry failed'}
+    $blocked=$false
+    try{Invoke-AfterdarkThemeApply 'incomplete'}catch{$blocked=$true}
+    if(-not $blocked){throw 'Retried incomplete backup'}
+}

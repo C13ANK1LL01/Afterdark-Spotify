@@ -238,6 +238,22 @@ function Set-AfterdarkNativeShortcuts {
     }
     Set-Content -LiteralPath (Join-Path $InstallDir 'shortcut-icon.txt') -Value $IconId -Encoding ASCII
 }
+function Get-AfterdarkCliSummary([string]$LogText){
+    $lines=@($LogText -split '[\r\n]+' | ForEach-Object {$_.Trim()} | Where-Object {$_ -and $_ -notmatch '^(Patching files\s+\d+|System.Management.Automation.RemoteException|.*\d+%.*\d+s$)'})
+    $issues=@($lines | Where-Object {$_ -match '^(error|fatal|panic)\b|access is denied|cannot find|permission denied|being used by another process'})
+    if($issues.Count){$lines=$issues}
+    $summary=($lines | Select-Object -Last 3) -join "`r`n"
+    if($summary.Length -gt 420){$summary=$summary.Substring($summary.Length-420)}
+    return $summary
+}
+function Invoke-AfterdarkThemeApply([string]$Cli){
+    try{return (Invoke-AfterdarkSpicetify $Cli @('auto'))}
+    catch{
+        if(-not $_.Exception.Data['BackupReady']){throw}
+        Start-Sleep -Milliseconds 800
+        return (Invoke-AfterdarkSpicetify $Cli @('apply'))
+    }
+}
 function Invoke-AfterdarkSpicetify {
     param([string]$Cli,[string[]]$Arguments)
     if (-not $Cli -or -not (Test-Path -LiteralPath $Cli -PathType Leaf)) { throw 'Spicetify CLI is not installed.' }
@@ -245,7 +261,13 @@ function Invoke-AfterdarkSpicetify {
     $previous=$ErrorActionPreference
     try { $ErrorActionPreference='Continue'; $output=@(& $Cli @Arguments 2>&1 | ForEach-Object { [string]$_ }); $exitCode=$LASTEXITCODE } finally { $ErrorActionPreference=$previous }
     $plain=($output -join [Environment]::NewLine) -replace ([string][char]27+'\[[0-9;]*[A-Za-z]'),''
-    if ($exitCode -ne 0 -or $plain -match '(?im)^\s*(error|fatal)\b') { throw ("Spicetify failed: "+$plain) }
+    if ($exitCode -ne 0 -or $plain -match '(?im)^\s*(error|fatal|panic)\b') {
+        $detail=Get-AfterdarkCliSummary $plain
+        $stage=$Arguments | Select-Object -First 1
+        $failure=[Exception]::new("Spicetify $stage (exit $exitCode).`r`n$detail")
+        $failure.Data['BackupReady']=($plain -match 'success\s+Extracted backup' -and $plain -match 'Patching files\s+(\d+)/\1\b|success\s+Preprocessed|success\s+Finished preprocessing')
+        throw $failure
+    }
     return ($output -join [Environment]::NewLine)
 }
 function Set-AfterdarkSpotifyTheme {
@@ -280,9 +302,25 @@ function Set-AfterdarkSpotifyTheme {
     $settingsFile=Join-Path $InstallDir 'native-theme-settings.json'
     $revision=if(Test-Path -LiteralPath $settingsFile){(Get-Item -LiteralPath $settingsFile).LastWriteTimeUtc.Ticks.ToString()}else{'default'}
     [IO.File]::WriteAllText((Join-Path $target 'theme.js'),$picker.Replace('__AD_REVISION__',$revision),[Text.UTF8Encoding]::new($false))
+    $repair=$false
+    $backup=Join-Path $env:APPDATA 'spicetify\Backup\xpui.spa'
+    $marker=Join-Path $InstallDir 'repair-561.done'
+    if((Test-Path -LiteralPath $backup) -and !(Test-Path -LiteralPath $marker)){
+        $repair=([System.Windows.Forms.MessageBox]::Show('Blank Spotify window? Choose Yes to restore the original Spotify files and rebuild Afterdark themes. Spotify will restart. Choose No for normal setup.',$e.Name,'YesNo','Question') -eq 'Yes')
+    }
+    if($repair){
+        $addons=Select-String -LiteralPath $configFile -Pattern '^\s*(extensions|custom_apps)\s*=\s*[^\s;#]'
+        if(!$addons){$configArgs+=@('expose_apis','0')}
+        $configArgs[$configArgs.IndexOf('replace_colors')+1]='0'
+    }
     [void](Invoke-AfterdarkSpicetify $cli $configArgs)
     # Documented command: backup when needed, apply theme, launch Spotify.
-    $result=Invoke-AfterdarkSpicetify $cli @('auto')
+    if($repair){
+        $result=Invoke-AfterdarkSpicetify $cli @('restore','backup','apply')
+    }else{
+        $result=Invoke-AfterdarkThemeApply $cli
+    }
+    Set-Content -LiteralPath $marker -Value 'done' -Encoding ASCII
     Save-AfterdarkThemeReceipt $InstallDir
     return $result
 }

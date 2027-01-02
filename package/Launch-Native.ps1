@@ -43,6 +43,13 @@ try{
     if($state.background -eq 'wallpaper' -and -not (Get-AfterdarkWallpaperInfo $PSScriptRoot)){$state.background='gradient'}
     [void](Set-AfterdarkSpotifyTheme $PSScriptRoot $state $catalog)
 }catch{
-    Show-Notice ("Theme setup did not finish: "+$_.Exception.Message+"`r`n`r`nNormal Spotify will be opened if possible. Reopen Afterdark to retry setup.")
+    $problem=$_.Exception.Message
+    if($problem -like 'Spicetify *' -and (Find-AfterdarkSpicetify)){
+        if([System.Windows.Forms.MessageBox]::Show("$problem`r`n`r`nRestore original Spotify now? This disables all active Spicetify changes but keeps their settings.",$edition.Name,'YesNo','Warning') -ne 'Yes'){return}
+        try{
+            [void](Invoke-AfterdarkSpicetify (Find-AfterdarkSpicetify) @('restore'))
+            foreach($item in @($receipt,$consentPath)){if(Test-Path -LiteralPath $item){Remove-Item -LiteralPath $item -Force}}
+        }catch{Show-Notice $_.Exception.Message;return}
+    }else{Show-Notice ("Theme setup did not finish: "+$problem)}
     try{Open-AfterdarkSpotify}catch{Show-Notice 'Spotify could not be opened. Reopen Afterdark to retry installation.'}
 }
