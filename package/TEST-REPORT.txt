@@ -1,2 +1,2 @@
-Afterdark 5.5.0: 250 existing themes and icons, glass style generation, local 4K JPEG/PNG wallpaper processing, synthetic compositor layout, native studio, optional browser fixture, PowerShell parsing, SHA-256 updater and profile tests plus NSIS compilation run in Windows CI. Live Spotify rendering and Spicetify apply are not exercised.
+Afterdark 5.6.0: 250 existing themes and icons, glass style generation, local 4K JPEG/PNG wallpaper processing, synthetic compositor layout, native studio, optional browser fixture, PowerShell parsing, SHA-256 updater and profile tests plus NSIS compilation run in Windows CI. Live Spotify rendering and Spicetify apply are not exercised.
 

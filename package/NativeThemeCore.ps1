@@ -266,7 +266,7 @@ function Set-AfterdarkSpotifyTheme {
     $assetName=Get-AfterdarkWallpaperAssetName $e.ThemeFolder
     $assetRoot=Join-Path $target 'assets\afterdark-wallpapers'
     $asset=Join-Path $assetRoot $assetName
-    $configArgs=@('config','current_theme',$e.ThemeFolder,'color_scheme','Afterdark','inject_css','1','replace_colors','1')
+    $configArgs=@('config','current_theme',$e.ThemeFolder,'color_scheme','Afterdark','inject_css','1','inject_theme_js','1','replace_colors','1')
     if($State.background -eq 'wallpaper'){
         if(-not (Get-AfterdarkWallpaperInfo $InstallDir)){throw 'Choose a valid custom wallpaper first.'}
         New-Item -ItemType Directory -Path $assetRoot -Force | Out-Null
@@ -276,6 +276,10 @@ function Set-AfterdarkSpotifyTheme {
     }elseif(Test-Path -LiteralPath $asset){Remove-Item -LiteralPath $asset -Force}
     $rendered=ConvertTo-AfterdarkGlassCss $palette $State $template $e.ThemeFolder
     [IO.File]::WriteAllText((Join-Path $target 'user.css'),$rendered,[Text.Encoding]::ASCII)
+    $picker=Get-Content -LiteralPath (Join-Path $InstallDir 'native-picker.js') -Raw -Encoding UTF8
+    $settingsFile=Join-Path $InstallDir 'native-theme-settings.json'
+    $revision=if(Test-Path -LiteralPath $settingsFile){(Get-Item -LiteralPath $settingsFile).LastWriteTimeUtc.Ticks.ToString()}else{'default'}
+    [IO.File]::WriteAllText((Join-Path $target 'theme.js'),$picker.Replace('__AD_REVISION__',$revision),[Text.UTF8Encoding]::new($false))
     [void](Invoke-AfterdarkSpicetify $cli $configArgs)
     # Documented command: backup when needed, apply theme, launch Spotify.
     $result=Invoke-AfterdarkSpicetify $cli @('auto')

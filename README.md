@@ -1,4 +1,4 @@
-# Afterdark Spotify Desktop v5.5.0 — Native Glass Edition
+# Afterdark Spotify Desktop v5.6.0 — Native Glass Edition
 
 The main Afterdark shortcut opens the **installed official Windows Spotify client**, not a browser or a playback remote. Log in with your regular Spotify account. Spotify itself provides the complete desktop experience, including offline downloads and lossless audio when supported by your account, region, device and Spotify version. Afterdark does not implement downloads, access audio, read credentials, alter subscriptions or bypass DRM.
 
@@ -18,3 +18,4 @@ The Full edition retains 70 gaming and 50 Formula 1 themes. All 250 original pal
 ## Verification
 `python build.py`, `node test.js` and `node test-browser.cjs` validate the original catalogue, optional web player fixture, settings and packaging. Windows CI parses all PowerShell, tests updater/profile/native palette and glass logic, 4K image import, synthetic glass CSS, and initializes the native studio without Spotify, builds NSIS setup and publishes the release. The actual Spotify compositor and live Spicetify application have not been tested against a live Spotify account or Windows client here. Offline/lossless availability is controlled by Spotify, not Afterdark.
 
+Open Afterdark after updating and allow Spotify to restart. Click Themes above the player on the right to search and switch palettes. Reset to Studio brings back your wallpaper and glass settings.

@@ -29,6 +29,7 @@ jobs:
           npm install --no-save playwright
           npx playwright install chromium
           node test-browser.cjs
+          node test-picker.cjs
       - name: Validate PowerShell, profile arguments and updater
         shell: pwsh
         run: |

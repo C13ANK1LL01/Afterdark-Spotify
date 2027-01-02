@@ -25,3 +25,6 @@ shutil.copy(icons/'221.png',icons/'default.png')
 (ext/'studio-inline.js').write_text('globalThis.AD_STUDIO_CSS='+json.dumps((ext/'studio.css').read_text())+';\n',encoding='utf-8')
 (out/'icon-index.json').write_text(json.dumps(items,separators=(',',':')),encoding='utf-8')
 print('Validated 250 themes and 250 original icons; built native Spotify launcher, native glass/wallpaper theme studio and optional web theme package.')
+
+picker=out/'native-picker.js'
+picker.write_text(picker.read_text(encoding='utf8').replace('__AD_ITEMS__',json.dumps(items)).replace('__AD_EDITION__',json.dumps((out/'edition.txt').read_text().strip())),encoding='utf8')
