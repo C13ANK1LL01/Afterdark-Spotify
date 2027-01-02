@@ -74,7 +74,9 @@ function Install-AfterdarkSpicetify {
     $existing=Find-AfterdarkSpicetify
     if($existing -and (Test-AfterdarkSpicetifyRuntime $existing)){return $existing}
     # An executable without its bundled jsHelper files is a broken install.
-    return (Install-AfterdarkDirectCli)
+    $installed=Install-AfterdarkDirectCli
+    if(-not (Test-AfterdarkSpicetifyRuntime $installed)){throw 'Spicetify installation is incomplete: required jsHelper files are missing.'}
+    return $installed
 }
 function Get-AfterdarkDependencyState {
     $cli=Find-AfterdarkSpicetify
