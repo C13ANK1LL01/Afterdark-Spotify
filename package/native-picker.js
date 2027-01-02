@@ -52,7 +52,7 @@
      'dialog{background:var(--ad-panel,#111219);color:var(--ad-panel-text,#fff);width:min(570px,84vw);max-height:85vh;border:1px solid var(--ad-outline,#ffffff30);border-radius:18px;padding:20px;box-shadow:0 20px 70px #0008}'+
      'dialog::backdrop{background:#0007}header,section,footer,nav{display:flex;gap:8px;align-items:center;justify-content:space-between}strong{font-size:20px}section{margin:14px 0}input[type=search]{flex:1;min-width:0}select{max-width:42%}'+
      'main{height:min(43vh,420px);overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;contain:layout paint}main button{text-align:left;font-size:13px;min-width:0}i{display:block;height:24px;border-radius:6px;margin-bottom:5px}'+
-     'nav{margin-top:10px;font-size:13px}footer{margin-top:12px;font-size:13px;flex-wrap:wrap}.mode-switch{display:flex;gap:6px;margin-top:12px}.mode-switch button{flex:1}.icon-preview{width:56px;height:56px;object-fit:contain;display:inline-block;vertical-align:middle;margin-right:8px}.settings-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%}.settings-row[hidden]{display:none}#apply-icon,#update-link{font-weight:700;text-decoration:none;color:var(--ad-panel-readable-accent);cursor:pointer}#icon-help{width:100%;font-size:12px;line-height:1.4}#icon-manual{width:100%;min-width:0;box-sizing:border-box;font-size:12px;user-select:all}#icon-manual[hidden]{display:none}section[hidden],main[hidden],nav[hidden]{display:none}#update-settings{line-height:1.5;align-items:flex-start}#update-settings p{margin:0 0 6px;width:100%}label{display:flex;align-items:center;gap:6px}input[type=checkbox]{accent-color:var(--ad-accent);margin:0;width:16px;height:16px}'+
+     'nav{margin-top:10px;font-size:13px}footer{margin-top:12px;font-size:13px;flex-wrap:wrap}.mode-switch{display:flex;gap:6px;margin-top:12px}.mode-switch button{flex:1}.icon-preview{width:56px;height:56px;object-fit:contain;display:inline-block;vertical-align:middle;margin-right:8px}.settings-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%}.settings-row[hidden]{display:none}#apply-icon,#update-link{font-weight:700;text-decoration:none;color:var(--ad-panel-readable-accent);cursor:pointer}#icon-help{width:100%;font-size:12px;line-height:1.4}section[hidden],main[hidden],nav[hidden]{display:none}#update-settings{line-height:1.5;align-items:flex-start}#update-settings p{margin:0 0 6px;width:100%}label{display:flex;align-items:center;gap:6px}input[type=checkbox]{accent-color:var(--ad-accent);margin:0;width:16px;height:16px}'+
      ':host-context(.afterdark-reduce-effects) #toggle,:host-context(.afterdark-reduce-effects) dialog{box-shadow:none}'+
      '@media(max-width:440px){dialog{padding:12px}main{grid-template-columns:1fr}section{flex-wrap:wrap}select{max-width:100%}}'+
      '</style><button id="toggle" aria-label="Open Afterdark themes">◈ Themes</button>'+
@@ -61,11 +61,11 @@
      '<section id="catalog-search"><input type="search" placeholder="Search all 250 themes" aria-label="Search themes"><select aria-label="Category"><option value="">All categories</option></select></section>'+
      '<main aria-label="Available themes"></main><nav id="catalog-pages" aria-label="Theme pages"><button id="prev" aria-label="Previous page">Previous</button><span id="count" aria-live="polite"></span><button id="next" aria-label="Next page">Next</button></nav>'+
      '<footer><div class="settings-row" id="theme-settings"><span id="active" aria-live="polite"></span><button id="reset">Reset to Studio</button><label title="Use solid surfaces instead of wallpaper, blur and animated effects"><input id="reduce" type="checkbox"> Performance mode</label></div>'+
-     '<div class="settings-row" id="icon-settings" hidden><span id="icon-selection" aria-live="polite"></span><a id="apply-icon" target="_blank" rel="noopener noreferrer">Apply icon</a><button id="copy-icon-link" type="button">Copy apply link</button><input id="icon-manual" type="text" readonly hidden aria-label="Windows icon application link"><span id="icon-help" role="status">Choose Apply shortcut icon and confirm in Windows. If Spotify blocks it, copy the apply link and paste it into Win + R.</span></div><div class="settings-row" id="update-settings" hidden><p id="update-version"></p><p>Afterdark can check automatically at sign-in and when you open the app. Verified updates install when safe, without restarting Spotify.</p><a id="update-link" target="_blank" rel="noopener noreferrer">Manage automatic updates</a><p>Check now, enable or disable automatic updates in the Windows update panel. If it does not open, use Start → Afterdark → Automatic updates.</p></div></footer></dialog>';
+     '<div class="settings-row" id="icon-settings" hidden><span id="icon-selection" aria-live="polite"></span><button id="apply-icon" type="button">Apply icon</button><span id="icon-help" role="status"></span></div><div class="settings-row" id="update-settings" hidden><p id="update-version"></p><p>Afterdark can check automatically at sign-in and when you open the app. Verified updates install when safe, without restarting Spotify.</p><a id="update-link" target="_blank" rel="noopener noreferrer">Manage automatic updates</a><p>Check now, enable or disable automatic updates in the Windows update panel. If it does not open, use Start → Afterdark → Automatic updates.</p></div></footer></dialog>';
    document.body.append(host);
    const q=s=>ui.querySelector(s), panel=q('dialog'),search=q('input[type=search]'),filter=q('select'),list=q('main');
    const key='afterdark.palette.'+edition;
-   let active='',page=0,matched=[],saved,mode='themes',candidateIcon='221',confirmedIcon=installedIcon;
+   let active='',page=0,matched=[],saved,mode='themes',candidateIcon='221',confirmedIcon='',requestNumber=0;
    const bridgeURL='http://127.0.0.1:'+(edition==='Gaming'?47642:47641);
    const bridgeReady=/^[a-f0-9]{64}$/.test(bridgeToken);
    async function bridge(path,method='GET'){
@@ -115,10 +115,7 @@
      if(!t||!byId.has(t.id)||!/^[0-9]{3}$/.test(t.id)||Number(t.id)<1||Number(t.id)>250)return;
      candidateIcon=t.id;
      q('#icon-selection').textContent=t.name+' (ID '+t.id+')'+(confirmedIcon===t.id?' — applied':' — preview');
-     q('#apply-icon').href='afterdark-spotify-icon://select/'+(edition==='Gaming'?'Gaming':'Full')+'/'+t.id;
-     q('#icon-manual').value=q('#apply-icon').getAttribute('href');
-     q('#icon-manual').hidden=true;
-     q('#icon-help').textContent='Choose Apply shortcut icon and confirm in Windows. If Spotify blocks it, copy the apply link and paste it into Win + R.';
+     q('#icon-help').textContent='Select an icon and press Apply icon.';
      for(const b of list.children)if(b.dataset.id&&mode==='icons')b.setAttribute('aria-pressed',b.dataset.id===candidateIcon);
    }
    function changeMode(next){
@@ -131,7 +128,14 @@
      search.placeholder=icons?'Search all 250 icons or enter an ID':'Search all 250 themes';
      search.setAttribute('aria-label',icons?'Search app icons':'Search themes');
      list.setAttribute('aria-label',icons?'Available app icons':'Available themes');
-     if(icons){updateIcon(byId.get(candidateIcon));if(bridgeReady)bridge('/status').then(data=>{confirmedIcon=data.id;updateIcon(byId.get(candidateIcon))}).catch(()=>{q('#icon-help').textContent='Windows helper unavailable. Fully quit Spotify and reopen the Afterdark shortcut; fallback: Windows Theme Studio.'});}
+     const generation=++requestNumber;
+     if(icons){
+       updateIcon(byId.get(candidateIcon));
+       if(bridgeReady)bridge('/status').then(data=>{
+         if(generation!==requestNumber)return;
+         confirmedIcon=data.id;updateIcon(byId.get(candidateIcon));
+       }).catch(()=>{if(generation===requestNumber)q('#icon-help').textContent='Afterdark is unavailable. Press Apply icon to retry.'});
+     }
      filterItems();
    }
    function render(){
@@ -165,7 +169,7 @@
    list.addEventListener('click',e=>{
      const button=e.target.closest('button[data-id]');
      if(!button)return;
-     const t=byId.get(button.dataset.id);if(t){if(mode==='icons')updateIcon(t);else{apply(t);persist()}}
+     const t=byId.get(button.dataset.id);if(t){if(mode==='icons'){if(!q('#apply-icon').disabled)updateIcon(t)}else{apply(t);persist()}}
    });
    q('#prev').onclick=()=>{if(page>0){page--;render()}};
    q('#next').onclick=()=>{if((page+1)*PAGE_SIZE<matched.length){page++;render()}};
@@ -177,31 +181,24 @@
      e.stopPropagation();e.preventDefault();
      const id=candidateIcon, button=q('#apply-icon'), help=q('#icon-help');
      if(button.getAttribute('aria-busy')==='true')return;
-     button.setAttribute('aria-busy','true');help.textContent='Applying icon in Windows…';
+     ++requestNumber;button.disabled=true;button.setAttribute('aria-busy','true');help.textContent='Applying icon in Windows…';
      try{
-       const data=await bridge('/apply/'+id,'POST');
+       let data;
+       for(let attempt=0;attempt<3;attempt++){
+         try{data=await bridge('/apply/'+id,'POST');break}
+         catch(error){
+           if(attempt===2||error.name!=='TypeError')throw error;
+           help.textContent='Reconnecting to Afterdark…';
+           await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)));
+         }
+       }
        if(data.id!==id)throw new Error('Windows did not confirm the selected icon');
        confirmedIcon=id;updateIcon(byId.get(candidateIcon));
        help.textContent='Applied '+byId.get(id).name+' to Afterdark shortcuts.'+(data.windowIcon?' Spotify window icon updated where supported.':' The running Spotify icon may still be controlled by Windows.');
      }catch{
-       help.textContent='Apply could not contact Windows. Fully quit Spotify and reopen the Afterdark shortcut. Copy apply link and paste it into Win + R, or use the separate Windows Theme Studio if Spotify blocks local requests.';
-       q('#icon-manual').hidden=false;
-     }finally{button.removeAttribute('aria-busy')}
+       help.textContent='Afterdark could not confirm the change. Press Apply icon to retry.';
+     }finally{button.disabled=false;button.removeAttribute('aria-busy')}
    });
-   q('#copy-icon-link').onclick=async()=>{
-     const field=q('#icon-manual');field.hidden=false;field.focus();field.select();
-     const help=q('#icon-help');
-     try{
-       if(!navigator.clipboard?.writeText)throw new Error('Clipboard unavailable');
-       await navigator.clipboard.writeText(field.value);
-       help.textContent='Link copied. Press Win + R, paste it, then press Enter and confirm the Windows dialog.';
-     }catch{
-       // Some embedded Spotify versions deny the Clipboard API; the selected
-       // read-only field still lets the user copy the exact validated link.
-       field.focus();field.select();
-       help.textContent='Press Ctrl + C to copy the selected link, then Win + R, paste it and press Enter. Or use Start → Afterdark → Change shortcut icon with the ID above.';
-     }
-   };
    q('#updates-tab').onclick=()=>changeMode('updates');
    search.oninput=filter.onchange=filterItems;
    q('#toggle').onclick=()=>{if(mode!=='updates')filterItems();panel.showModal();(mode==='updates'?q('#update-link'):search).focus({preventScroll:true})};

@@ -26,8 +26,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.match(await host.locator('#icon-selection').textContent(),/applied/);
  assert.equal(await p.evaluate(()=>window.selected),'250');assert.equal(await p.evaluate(()=>window.applied.length),1);
  await p.evaluate(()=>window.fail=true);await host.locator('#apply-icon').click();
- await host.locator('#icon-help').filter({hasText:'could not contact Windows'}).waitFor();
- assert(await host.locator('#icon-manual').isVisible());assert.equal(await p.evaluate(()=>window.applied.length),1);
+ await host.locator('#icon-help').filter({hasText:'could not confirm'}).waitFor();
+ assert.equal(await host.locator('#icon-manual,#copy-icon-link,#apply-icon[href]').count(),0);assert(await host.locator('#apply-icon').isEnabled());assert.equal(await p.evaluate(()=>window.applied.length),1);
+ await p.evaluate(()=>window.fail=false);await host.locator('#apply-icon').click();
+ await host.locator('#icon-help').filter({hasText:'Applied'}).waitFor();
+ assert.equal(await p.evaluate(()=>window.applied.length),2);assert.equal(browser.contexts()[0].pages().length,1);
  console.log('Icon picker shows artwork, authenticates Apply, verifies selected ID and reports blocked requests.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
