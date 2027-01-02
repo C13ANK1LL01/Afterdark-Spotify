@@ -50,14 +50,26 @@ internal static class IconBridge {
     static extern IntPtr LoadImage(IntPtr instance,string file,uint type,int cx,int cy,uint flags);
     [DllImport("user32.dll",SetLastError=true)]
     static extern IntPtr SendMessageTimeout(IntPtr hwnd,uint msg,UIntPtr wParam,IntPtr lParam,uint flags,uint milliseconds,out UIntPtr result);
-    static readonly List<IntPtr> WindowIcons=new List<IntPtr>();
+    static readonly Dictionary<string,IntPtr[]> icons=new Dictionary<string,IntPtr[]>();
+    static IntPtr previousWindow;
+    static string previousId;
+    static DateTime nextRefresh;
+    static string Owner {get{return Path.Combine(root,"..","active-icon-edition.txt");}}
+    static void Refresh() {
+        try {
+            if(!File.Exists(Path.Combine(root,"spotify-taskbar-id.txt")) || File.ReadAllText(Owner).Trim()!=edition)return;
+            ApplyWindowIcon(Selected());
+        } catch(IOException){} catch(UnauthorizedAccessException){}
+    }
     static bool ApplyWindowIcon(string id) {
         string path=Path.Combine(root,"extension","icons","scene-logo-v3",id+".ico");
-        var big=LoadImage(IntPtr.Zero,path,1,32,32,0x10);var small=LoadImage(IntPtr.Zero,path,1,16,16,0x10);
-        if(big==IntPtr.Zero || small==IntPtr.Zero) return false;
-        // Keep handles for the lifetime of the Spotify session; the process may
-        // recreate windows and the shell may not honor a foreign window icon.
-        WindowIcons.Add(big);WindowIcons.Add(small);
+        IntPtr[] pair;
+        if(!icons.TryGetValue(id,out pair)){
+        var large=LoadImage(IntPtr.Zero,path,1,32,32,0x10);var tiny=LoadImage(IntPtr.Zero,path,1,16,16,0x10);
+        if(large==IntPtr.Zero || tiny==IntPtr.Zero)return false;
+        pair=new IntPtr[]{large,tiny};icons[id]=pair;
+        }
+        var big=pair[0];var small=pair[1];
         bool changed=false;
         string a=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Spotify","Spotify.exe");
         string b=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Spotify","Spotify.exe");
@@ -67,6 +79,10 @@ internal static class IconBridge {
                 if(p.SessionId!=Process.GetCurrentProcess().SessionId || (!String.Equals(exe,a,StringComparison.OrdinalIgnoreCase)&&!String.Equals(exe,b,StringComparison.OrdinalIgnoreCase))) continue;
                 var hwnd=p.MainWindowHandle;if(hwnd==IntPtr.Zero)continue;
                 UIntPtr result;
+                if(hwnd==previousWindow && id==previousId && DateTime.UtcNow<nextRefresh &&
+                   SendMessageTimeout(hwnd,0x7f,new UIntPtr(1),IntPtr.Zero,2,200,out result)!=IntPtr.Zero &&
+                   result.ToUInt64()==unchecked((ulong)big.ToInt64())){changed=true;continue;}
+                previousWindow=hwnd;previousId=id;nextRefresh=DateTime.UtcNow.AddSeconds(45);
                 var r1=SendMessageTimeout(hwnd,0x80,new UIntPtr(1),big,2,500,out result);
                 var r2=SendMessageTimeout(hwnd,0x80,new UIntPtr(0),small,2,500,out result);
                 string identity=Read("spotify-taskbar-id.txt");
@@ -102,6 +118,8 @@ internal static class IconBridge {
                 if(apply&&method=="POST"){
                     string id=path.Substring(7);
                     if(!Apply(id)){Reply(s,500,origin,"{\"ok\":false}");return;}
+                    try{File.WriteAllText(Owner,edition);}catch{}
+                    previousWindow=IntPtr.Zero;
                     bool win=ApplyWindowIcon(id);
                     int shortcutCount=0;try{Int32.TryParse(Read("spotify-shortcut-count.txt"),out shortcutCount);}catch{}
                     Reply(s,200,origin,"{\"ok\":true,\"id\":\""+id+"\",\"version\":\""+version+"\",\"windowIcon\":"+(win?"true":"false")+",\"spotifyShortcuts\":"+shortcutCount+"}");return;
@@ -123,7 +141,7 @@ internal static class IconBridge {
                 bool test=args.Length==1 && args[0]=="--self-test";
                 var last=DateTime.UtcNow;var checkedAt=DateTime.MinValue;
                 while(test ? (DateTime.UtcNow-last).TotalSeconds<60 : (DateTime.UtcNow-last).TotalSeconds<30) {
-                    if(!test && (DateTime.UtcNow-checkedAt).TotalSeconds>=3){checkedAt=DateTime.UtcNow;if(SpotifyRunning())last=checkedAt;}
+                    if(!test && (DateTime.UtcNow-checkedAt).TotalSeconds>=3){checkedAt=DateTime.UtcNow;if(SpotifyRunning()){last=checkedAt;Refresh();}}
                     if(listener.Pending())Handle(listener.AcceptTcpClient());else Thread.Sleep(100);
                 }
             } finally {listener.Stop();}

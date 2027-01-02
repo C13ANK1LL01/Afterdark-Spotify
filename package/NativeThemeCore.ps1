@@ -31,6 +31,7 @@ function Start-AfterdarkIconBridge {
             try{if($_.Path -ieq $legacy){Stop-Process -Id $_.Id -ErrorAction Stop}}catch{}
         }
         [void](Get-AfterdarkIconBridgeToken $InstallDir)
+        Set-Content -LiteralPath (Join-Path (Split-Path -Parent $InstallDir) 'active-icon-edition.txt') -Value (Get-Content -LiteralPath (Join-Path $InstallDir 'edition.txt') -Raw).Trim() -Encoding ASCII
         Start-Process -FilePath (Join-Path $InstallDir 'IconBridge-v2.exe') -WindowStyle Hidden
     }
 }
@@ -487,6 +488,7 @@ function Set-AfterdarkSpotifyTheme {
     if(-not (Test-AfterdarkCompatibilityConfig $configFile)){throw 'Spicetify did not retain the required compatibility settings.'}
     Set-Content -LiteralPath $marker -Value 'done' -Encoding ASCII
     Save-AfterdarkThemeReceipt $InstallDir
+    try{Start-AfterdarkIconBridge $InstallDir}catch{Write-Verbose $_}
     return $result
 }
 
