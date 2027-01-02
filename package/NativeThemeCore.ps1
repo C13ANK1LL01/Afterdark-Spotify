@@ -61,13 +61,25 @@ function Install-AfterdarkSpotifyDesktop {
     if(-not $spotify){throw 'Spotify installation incomplete.'}
     return $spotify
 }
+function Test-AfterdarkSpicetifyRuntime {
+    param([string]$Cli)
+    if(-not $Cli -or -not (Test-Path -LiteralPath $Cli -PathType Leaf)){return $false}
+    $helper=Join-Path (Split-Path -Parent $Cli) 'jsHelper'
+    foreach($required in @('homeConfig.js','expFeatures.js')){
+        if(-not (Test-Path -LiteralPath (Join-Path $helper $required) -PathType Leaf)){return $false}
+    }
+    return $true
+}
 function Install-AfterdarkSpicetify {
     $existing=Find-AfterdarkSpicetify
-    if($existing){return $existing}
+    if($existing -and (Test-AfterdarkSpicetifyRuntime $existing)){return $existing}
+    # An executable without its bundled jsHelper files is a broken install.
     return (Install-AfterdarkDirectCli)
 }
 function Get-AfterdarkDependencyState {
-    return [pscustomobject]@{Spotify=(Find-AfterdarkSpotify);Spicetify=(Find-AfterdarkSpicetify)}
+    $cli=Find-AfterdarkSpicetify
+    if(-not (Test-AfterdarkSpicetifyRuntime $cli)){$cli=$null}
+    return [pscustomobject]@{Spotify=(Find-AfterdarkSpotify);Spicetify=$cli}
 }
 function Get-AfterdarkProvisionConsentPath {
     param([string]$InstallDir)
