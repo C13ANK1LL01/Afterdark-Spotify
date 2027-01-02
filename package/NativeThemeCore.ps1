@@ -8,6 +8,28 @@ function Get-AfterdarkEdition {
     if ($edition -eq 'Full') { return [pscustomobject]@{Name='Afterdark Spotify';ThemeFolder='Afterdark-Spotify'} }
     throw 'Invalid Afterdark edition.'
 }
+function Get-AfterdarkIconBridgeToken {
+    param([string]$InstallDir)
+    $file=Join-Path $InstallDir 'icon-bridge-token.txt'
+    if(Test-Path -LiteralPath $file -PathType Leaf){
+        $existing=(Get-Content -LiteralPath $file -Raw).Trim()
+        if($existing -cmatch '^[a-f0-9]{64}$'){return $existing}
+    }
+    $bytes=New-Object byte[] 32
+    $rng=[Security.Cryptography.RandomNumberGenerator]::Create()
+    try{$rng.GetBytes($bytes)}finally{$rng.Dispose()}
+    $token=[BitConverter]::ToString($bytes).Replace('-','').ToLowerInvariant()
+    Set-Content -LiteralPath $file -Value $token -Encoding ASCII
+    return $token
+}
+function Start-AfterdarkIconBridge {
+    param([string]$InstallDir)
+    if(Test-Path -LiteralPath (Join-Path $InstallDir 'IconBridge-v1.exe') -PathType Leaf){
+        [void](Get-AfterdarkIconBridgeToken $InstallDir)
+        Start-Process -FilePath (Join-Path $InstallDir 'IconBridge-v1.exe') -WindowStyle Hidden
+    }
+}
+
 function Find-AfterdarkSpotify {
     foreach ($root in @($env:APPDATA,$env:LOCALAPPDATA)) {
         if ($root) {
@@ -18,6 +40,7 @@ function Find-AfterdarkSpotify {
     return $null
 }
 function Open-AfterdarkSpotify {
+    try{Start-AfterdarkIconBridge $PSScriptRoot}catch{Write-Verbose $_}
     $p=Find-AfterdarkSpotify
     if ($p) { Start-Process -FilePath $p; return }
     # Handles the installed Store client too, without modifying installation paths.
@@ -161,6 +184,10 @@ function Test-AfterdarkThemeCurrent {
         $current=Select-String -LiteralPath $config -Pattern '^\s*current_theme\s*=\s*(.*?)\s*$' | Select-Object -First 1
         if(-not $current -or $current.Matches[0].Groups[1].Value -cne $edition.ThemeFolder){return $false}
         $themeCss=Join-Path (Join-Path $env:APPDATA ('spicetify\Themes\'+$edition.ThemeFolder)) 'user.css'
+        $themeJs=Join-Path (Split-Path -Parent $themeCss) 'theme.js'
+        if(!(Test-Path -LiteralPath $themeJs -PathType Leaf)){return $false}
+        $installedVersion=(Get-Content -LiteralPath (Join-Path $InstallDir 'release-version.txt') -Raw).Trim()
+        if(!(Select-String -LiteralPath $themeJs -Pattern ([regex]::Escape('"'+$installedVersion+'"')) -Quiet)){return $false}
         return (Test-Path -LiteralPath $themeCss -PathType Leaf)
     }catch{return $false}
 }
@@ -289,7 +316,7 @@ function Set-AfterdarkNativeShortcuts {
     param([string]$InstallDir,[string]$IconId)
     $e=Get-AfterdarkEdition $InstallDir
     $IconId=Get-AfterdarkIconId $InstallDir $IconId
-    $icon=Join-Path $InstallDir "extension\icons\scene-logo-v2\$IconId.ico"
+    $icon=Join-Path $InstallDir "extension\icons\scene-logo-v3\$IconId.ico"
     if(-not (Test-Path -LiteralPath $icon -PathType Leaf)){throw 'Missing shortcut icon.'}
     $ps=Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $launchArgs='-NoLogo -NoProfile -WindowStyle Hidden -STA -ExecutionPolicy Bypass -File "'+(Join-Path $InstallDir 'Launch-Native.ps1')+'"'
@@ -304,6 +331,7 @@ function Set-AfterdarkNativeShortcuts {
         $lnk=$shell.CreateShortcut($path)
         $lnk.TargetPath=$ps;$lnk.Arguments=$launchArgs
         $lnk.WorkingDirectory=$InstallDir;$lnk.IconLocation="$icon,0";$lnk.Description='Open the installed official Spotify client';$lnk.Save()
+        if($shell.CreateShortcut($path).IconLocation -notmatch ("^"+[regex]::Escape($icon)+",\s*0$")){throw "Windows did not save the shortcut icon: $path"}
         Update-AfterdarkShellIcon $path
     }
     $studioPaths=@((Join-Path $programs ($e.Name+' - Theme Studio.lnk')))
@@ -438,7 +466,7 @@ function Set-AfterdarkSpotifyTheme {
     $picker=Get-Content -LiteralPath (Join-Path $InstallDir 'native-picker.js') -Raw -Encoding UTF8
     $settingsFile=Join-Path $InstallDir 'native-theme-settings.json'
     $revision=if(Test-Path -LiteralPath $settingsFile){(Get-Item -LiteralPath $settingsFile).LastWriteTimeUtc.Ticks.ToString()}else{'default'}
-    [IO.File]::WriteAllText((Join-Path $target 'theme.js'),$picker.Replace('__AD_REVISION__',$revision).Replace('__AD_ICON_ID__',(Get-AfterdarkIconId $InstallDir)),[Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $target 'theme.js'),$picker.Replace('__AD_REVISION__',$revision).Replace('__AD_ICON_ID__',(Get-AfterdarkIconId $InstallDir)).Replace('__AD_BRIDGE_TOKEN__',(Get-AfterdarkIconBridgeToken $InstallDir)),[Text.UTF8Encoding]::new($false))
     $backup=Join-Path $env:APPDATA 'spicetify\Backup\xpui.spa'
     $marker=Join-Path $InstallDir 'repair-565-visual-only.done'
     # A one-time rebuild discards old preprocessed files that may have caused

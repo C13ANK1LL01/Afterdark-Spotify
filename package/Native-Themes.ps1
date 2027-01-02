@@ -235,7 +235,7 @@ function Refresh-Themes {
 }
 $script:afterdarkWindowIcon=$null
 function Update-Icon {
-    $icoPath=Join-Path $PSScriptRoot ("extension\icons\scene-logo-v2\"+$script:state.icon+'.ico')
+    $icoPath=Join-Path $PSScriptRoot ("extension\icons\scene-logo-v3\"+$script:state.icon+'.ico')
     if(Test-Path -LiteralPath $icoPath -PathType Leaf){
         $newIcon=[Drawing.Icon]::new($icoPath)
         $previous=$script:afterdarkWindowIcon

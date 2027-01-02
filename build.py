@@ -8,7 +8,7 @@ shutil.copytree(root/'package',out)
 ext=out/'extension';shutil.copytree(root/'web',ext)
 icons=ext/'icons';icons.mkdir()
 # New versioned path ensures the Windows Shell does not reuse old recolor cache entries.
-shortcut_icons=icons/'scene-logo-v2';shortcut_icons.mkdir()
+shortcut_icons=icons/'scene-logo-v3';shortcut_icons.mkdir()
 items=catalog.catalog()
 assert len(items)==len({t['id'] for t in items})==len({t['name'] for t in items})==len({tuple(t['colors']) for t in items})==250
 assert sum(t['category']=='Formula 1' for t in items)==50

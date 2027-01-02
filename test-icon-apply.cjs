@@ -1,0 +1,33 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+(async()=>{
+ const browser=await chromium.launch(process.env.AFTERDARK_TEST_CHROMIUM?{executablePath:process.env.AFTERDARK_TEST_CHROMIUM,args:['--no-sandbox']}:{});try{
+ const p=await browser.newPage(),edition=fs.readFileSync('dist/desktop-package/edition.txt','utf8').trim(),version=fs.readFileSync('dist/desktop-package/release-version.txt','utf8').trim();
+ const token='a'.repeat(64);
+ await p.route('https://xpui.app.spotify.com/',r=>r.fulfill({contentType:'text/html',body:'<body><div class="Root__top-container">Spotify fixture</div></body>'}));
+ await p.goto('https://xpui.app.spotify.com/');
+ await p.evaluate(({version,edition})=>{
+   window.applied=[];window.selected='221';window.fail=false;
+   window.fetch=async (url,opts)=>{
+     if(window.fail)throw Error('Blocked');
+     if(opts.headers['X-Afterdark-Token']!=='a'.repeat(64)||opts.credentials!=='omit')throw Error('Missing authorization');
+     if(url===('http://127.0.0.1:'+(edition==='Gaming'?47642:47641)+'/status'))return new Response(JSON.stringify({ok:true,id:window.selected,version}));
+     if(opts.method!=='POST'||!url.endsWith('/apply/250'))throw Error('Wrong action');
+     window.applied.push(url);window.selected='250';return new Response(JSON.stringify({ok:true,id:'250',version,windowIcon:true}));
+   };
+ },{version,edition});
+ await p.addScriptTag({content:fs.readFileSync('dist/desktop-package/native-picker.js','utf8').replace('__AD_BRIDGE_TOKEN__',token).replace('__AD_ICON_ID__','221')});
+ const host=p.locator('#afterdark-picker');
+ assert.equal(await host.locator('#loaded-version').textContent(),'v'+version);
+ await host.locator('#toggle').click();await host.locator('#icons-tab').click();
+ await host.locator('input[type=search]').fill('250');await host.locator('main button').click();
+ const image=host.locator('main img');await p.waitForFunction(()=>{const im=document.querySelector('#afterdark-picker').shadowRoot.querySelector('main img');return im&&im.complete&&im.naturalWidth===56});
+ await host.locator('#apply-icon').click();
+ await host.locator('#icon-help').filter({hasText:'Applied'}).waitFor();
+ assert.match(await host.locator('#icon-selection').textContent(),/applied/);
+ assert.equal(await p.evaluate(()=>window.selected),'250');assert.equal(await p.evaluate(()=>window.applied.length),1);
+ await p.evaluate(()=>window.fail=true);await host.locator('#apply-icon').click();
+ await host.locator('#icon-help').filter({hasText:'could not contact Windows'}).waitFor();
+ assert(await host.locator('#icon-manual').isVisible());assert.equal(await p.evaluate(()=>window.applied.length),1);
+ console.log('Icon picker shows artwork, authenticates Apply, verifies selected ID and reports blocked requests.');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exit(1)});

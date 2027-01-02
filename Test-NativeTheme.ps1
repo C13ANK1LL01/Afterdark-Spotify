@@ -64,6 +64,7 @@ try{
     $fake=Join-Path $tmp 'Spotify.exe'
     Set-Content -LiteralPath $fake -Value 'fake application fixture'
     Set-Content -LiteralPath (Join-Path $themeDir 'user.css') -Value 'test'
+    Set-Content -LiteralPath (Join-Path $themeDir 'theme.js') -Value ('"'+(Get-Content -LiteralPath (Join-Path $install 'release-version.txt') -Raw).Trim()+'"')
     $config=Join-Path $configDir 'config-xpui.ini'
     $configLines=@('current_theme = '+$e.ThemeFolder)
     $safeFlags=Get-AfterdarkCompatibilityFlags
