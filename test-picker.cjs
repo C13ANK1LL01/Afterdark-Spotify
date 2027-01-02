@@ -89,7 +89,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await toggle.click();await host.locator('#updates-tab').click();
  assert.equal(await list.count(),0);assert.equal(await host.locator('main img').count(),0);
  assert(await host.locator('#update-settings').isVisible());assert(!(await host.locator('#catalog-search').isVisible()));
- assert.equal(await host.locator('#update-link').getAttribute('href'),'afterdark-spotify-update://manage/'+edition);
+ assert(await host.locator('#update-check').isVisible());assert(await host.locator('#update-toggle').isVisible());
  assert.equal(await host.locator('#update-version').innerText(),'Loaded theme version: '+fs.readFileSync('dist/desktop-package/release-version.txt','utf8').trim());
  await host.locator('#close').click();await toggle.click();assert.equal(await list.count(),0);
  await host.locator('#themes-tab').click();

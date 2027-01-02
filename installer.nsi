@@ -54,6 +54,19 @@ Section "Install"
     Abort
   ${EndIf}
   browserReady:
+  ; Stop only the current user's helper from this installation, after all preflight guards.
+  InitPluginsDir
+  SetOutPath "$PLUGINSDIR"
+  File /oname=Stop-IconBridge.ps1 "${SOURCE}\Stop-IconBridge.ps1"
+  nsExec::ExecToStack '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\Stop-IconBridge.ps1" -InstallDir "$INSTDIR"'
+  Pop $0
+  Pop $1
+  ${If} $0 != 0
+    IfSilent +2 0
+    MessageBox MB_ICONSTOP "The Afterdark icon helper could not be closed. Close Spotify and retry."
+    SetErrorLevel 1
+    Abort
+  ${EndIf}
   SetOutPath "$INSTDIR"
   File /r "${SOURCE}\*.*"
   StrCpy $1 ""
@@ -138,6 +151,7 @@ Section "Uninstall"
   Delete "$INSTDIR\Approve-Themes.cmd"
   Delete "$INSTDIR\Set-Shortcut-Icon.ps1"
   Delete "$INSTDIR\Apply-Icon-Link.ps1"
+  Delete "$INSTDIR\Stop-IconBridge.ps1"
   Delete "$INSTDIR\native-picker.js"
   Delete "$INSTDIR\Set-Shortcut-Icon.cmd"
   Delete "$INSTDIR\chrome-profile.json"

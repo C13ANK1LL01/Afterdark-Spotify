@@ -46,13 +46,13 @@
    const ui=host.attachShadow({mode:'open'});
    ui.innerHTML='<style>'+
      ':host{font:14px system-ui;color:var(--ad-panel-text,#fff)}'+
-     'button,input,select,#apply-icon,#update-link{font:inherit;color:inherit;background:var(--ad-panel,#242531);border:1px solid var(--ad-outline,#ffffff25);padding:9px 12px;border-radius:10px}'+
+     'button,input,select,#apply-icon,#update-check{font:inherit;color:inherit;background:var(--ad-panel,#242531);border:1px solid var(--ad-outline,#ffffff25);padding:9px 12px;border-radius:10px}'+
      'button,select,input[type=checkbox]{cursor:pointer}button:hover,button[aria-pressed=true]{background:var(--ad-hover,#394845);border-color:var(--ad-accent,#85f3ce)}button:disabled{opacity:.45;cursor:default}'+
      '#toggle{border-radius:30px;box-shadow:0 3px 14px #0005;font-weight:700;color:var(--ad-panel-readable-accent,#a5ffe1);border-color:var(--ad-accent,#86ffdc)}'+
      'dialog{background:var(--ad-panel,#111219);color:var(--ad-panel-text,#fff);width:min(570px,84vw);max-height:85vh;border:1px solid var(--ad-outline,#ffffff30);border-radius:18px;padding:20px;box-shadow:0 20px 70px #0008}'+
      'dialog::backdrop{background:#0007}header,section,footer,nav{display:flex;gap:8px;align-items:center;justify-content:space-between}strong{font-size:20px}section{margin:14px 0}input[type=search]{flex:1;min-width:0}select{max-width:42%}'+
      'main{height:min(43vh,420px);overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;contain:layout paint}main button{text-align:left;font-size:13px;min-width:0}i{display:block;height:24px;border-radius:6px;margin-bottom:5px}'+
-     'nav{margin-top:10px;font-size:13px}footer{margin-top:12px;font-size:13px;flex-wrap:wrap}.mode-switch{display:flex;gap:6px;margin-top:12px}.mode-switch button{flex:1}.icon-preview{width:56px;height:56px;object-fit:contain;display:inline-block;vertical-align:middle;margin-right:8px}.settings-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%}.settings-row[hidden]{display:none}#apply-icon,#update-link{font-weight:700;text-decoration:none;color:var(--ad-panel-readable-accent);cursor:pointer}#icon-help{width:100%;font-size:12px;line-height:1.4}section[hidden],main[hidden],nav[hidden]{display:none}#update-settings{line-height:1.5;align-items:flex-start}#update-settings p{margin:0 0 6px;width:100%}label{display:flex;align-items:center;gap:6px}input[type=checkbox]{accent-color:var(--ad-accent);margin:0;width:16px;height:16px}'+
+     'nav{margin-top:10px;font-size:13px}footer{margin-top:12px;font-size:13px;flex-wrap:wrap}.mode-switch{display:flex;gap:6px;margin-top:12px}.mode-switch button{flex:1}.icon-preview{width:56px;height:56px;object-fit:contain;display:inline-block;vertical-align:middle;margin-right:8px}.settings-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%}.settings-row[hidden]{display:none}#apply-icon,#update-check{font-weight:700;text-decoration:none;color:var(--ad-panel-readable-accent);cursor:pointer}#icon-help{width:100%;font-size:12px;line-height:1.4}section[hidden],main[hidden],nav[hidden]{display:none}#update-settings{line-height:1.5;align-items:flex-start}#update-settings p{margin:0 0 6px;width:100%}label{display:flex;align-items:center;gap:6px}input[type=checkbox]{accent-color:var(--ad-accent);margin:0;width:16px;height:16px}'+
      ':host-context(.afterdark-reduce-effects) #toggle,:host-context(.afterdark-reduce-effects) dialog{box-shadow:none}'+
      '@media(max-width:440px){dialog{padding:12px}main{grid-template-columns:1fr}section{flex-wrap:wrap}select{max-width:100%}}'+
      'dialog.icons{width:min(940px,89vw);background:#15161e;color:#fff}.icons main{grid-template-columns:repeat(5,minmax(0,1fr));height:min(49vh,540px);grid-auto-rows:minmax(86px,1fr);gap:6px}.icons main button{background:#242633;border:2px solid #444756;border-radius:2px;text-align:center;padding:4px;overflow-wrap:anywhere}.icons main button[aria-pressed=true]{border-color:#ffa05d;background:#2e303e}.icons .icon-preview{display:block;margin:0 auto 4px;width:clamp(42px,7vh,80px);height:clamp(42px,7vh,80px);border-radius:9px}.icons #icon-settings{display:grid;grid-template-columns:repeat(4,1fr)}.icons #icon-selection,.icons #icon-help{grid-column:1/-1;text-align:left;color:#dbdeea}.icons #icon-settings button,.icons nav button{background:#fafafa;color:#15161e;border-radius:2px;font-weight:500}.icons button:disabled{opacity:.48;cursor:default}.icons main button:hover{border-color:#ffaf78}@media(max-width:670px){.icons main{grid-template-columns:repeat(3,1fr)}.icons #icon-settings{grid-template-columns:repeat(2,1fr)}}'+
@@ -62,7 +62,7 @@
      '<section id="catalog-search"><input type="search" placeholder="Search all 250 themes" aria-label="Search themes"><select aria-label="Category"><option value="">All categories</option></select></section>'+
      '<main aria-label="Available themes"></main><nav id="catalog-pages" aria-label="Theme pages"><button id="prev" aria-label="Previous page">Previous</button><span id="count" aria-live="polite"></span><button id="next" aria-label="Next page">Next</button></nav>'+
      '<footer><div class="settings-row" id="theme-settings"><span id="active" aria-live="polite"></span><button id="reset">Reset to Studio</button><label title="Use solid surfaces instead of wallpaper, blur and animated effects"><input id="reduce" type="checkbox"> Performance mode</label></div>'+
-     '<div class="settings-row" id="icon-settings" hidden><span id="icon-selection" aria-live="polite"></span><span id="icon-help" role="status"></span><button id="import-ico">Import ICO</button><button id="icon-default">Reset default</button><button id="apply-icon" type="button" disabled>Apply icon</button><button id="icon-close">Close</button></div><div class="settings-row" id="update-settings" hidden><p id="update-version"></p><p>Afterdark can check automatically at sign-in and when you open the app. Verified updates install when safe, without restarting Spotify.</p><a id="update-link" target="_blank" rel="noopener noreferrer">Manage automatic updates</a><p>Check now, enable or disable automatic updates in the Windows update panel. If it does not open, use Start → Afterdark → Automatic updates.</p></div></footer></dialog>';
+     '<div class="settings-row" id="icon-settings" hidden><span id="icon-selection" aria-live="polite"></span><span id="icon-help" role="status"></span><button id="import-ico">Import ICO</button><button id="icon-default">Reset default</button><button id="apply-icon" type="button" disabled>Apply icon</button><button id="icon-close">Close</button></div><div class="settings-row" id="update-settings" hidden><p id="update-version"></p><p>Afterdark can check automatically at sign-in and when you open the app. Verified updates install when safe, without restarting Spotify.</p><button id="update-check" type="button">Check for updates</button><button id="update-toggle" type="button">Automatic updates</button><span id="update-state" role="status"></span><p>Check now, enable or disable automatic updates right here.</p></div></footer></dialog>';
    document.body.append(host);
    const q=s=>ui.querySelector(s), panel=q('dialog'),search=q('input[type=search]'),filter=q('select'),list=q('main');
    const key='afterdark.palette.'+edition;
@@ -73,7 +73,7 @@
      if(!bridgeReady)throw new Error('Afterdark helper not initialized');
      const response=await fetch(bridgeURL+path,{method,headers:{'X-Afterdark-Token':bridgeToken},cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(path==='/import'?180000:24000)});
      if(!response.ok)throw new Error('Windows helper returned '+response.status);
-     const data=await response.json();if(!data.ok||data.version!==releaseVersion)throw new Error('Helper version differs; reopen Afterdark');return data;
+     const data=await response.json();if(!data.ok||(data.version!==releaseVersion&&!path.startsWith('/update/')))throw new Error('Helper version differs; reopen Afterdark');return data;
    }
    try{saved=JSON.parse(localStorage.getItem(key))}catch{}
    const validSave=saved?.revision===revision;
@@ -103,7 +103,6 @@
    };
    q('#update-version').textContent='Loaded theme version: '+releaseVersion;
    q('#loaded-version').textContent='v'+releaseVersion;
-   q('#update-link').href='afterdark-spotify-update://manage/'+(edition==='Gaming'?'Gaming':'Full');
    const paletteVars=['--ad-base','--ad-panel','--ad-accent','--ad-edge','--ad-backdrop','--ad-glass-main','--ad-glass-side','--ad-glass-card','--ad-glass-hover','--ad-glass-chrome'];
    for(const category of [...new Set(items.map(t=>t.category))].sort())filter.add(new Option(category,category));
    const set=(name,value)=>root.style.setProperty(name,value,'important');
@@ -146,7 +145,7 @@
      q('#themes-tab').setAttribute('aria-pressed',!icons&&!updates);q('#icons-tab').setAttribute('aria-pressed',icons);q('#updates-tab').setAttribute('aria-pressed',updates);
      q('#theme-settings').hidden=icons||updates;q('#icon-settings').hidden=!icons;q('#update-settings').hidden=!updates;
      q('#catalog-search').hidden=updates;q('#catalog-pages').hidden=updates;list.hidden=updates;
-     if(updates){list.replaceChildren();matched=[];page=0;return}
+     if(updates){list.replaceChildren();matched=[];page=0;update('/update/status');return}
      search.placeholder=icons?'Search all 250 icons or enter an ID':'Search all 250 themes';
      search.setAttribute('aria-label',icons?'Search app icons':'Search themes');
      list.setAttribute('aria-label',icons?'Available app icons':'Available themes');
@@ -203,7 +202,7 @@
      e.stopPropagation();e.preventDefault();
      const id=candidateIcon, button=q('#apply-icon'), help=q('#icon-help');
      if(button.getAttribute('aria-busy')==='true')return;
-     ++requestNumber;busy=true;controls();button.disabled=true;button.setAttribute('aria-busy','true');help.textContent='Applying icon in Windows…';
+     ++requestNumber;busy=true;controls();button.disabled=true;button.setAttribute('aria-busy','true');help.textContent='Applying icon in Windows…';button.textContent='Applying…';let result='Failed';
      try{
        let data;
        for(let attempt=0;attempt<3;attempt++){
@@ -215,15 +214,29 @@
          }
        }
        if(data.id!==id)throw new Error('Windows did not confirm the selected icon');
-       confirmedIcon=id;updateIcon(iconInfo(candidateIcon));
+       confirmedIcon=id;updateIcon(iconInfo(candidateIcon));result='Applied';
        help.textContent='Applied '+iconInfo(id).name+'. '+(data.spotifyShortcuts>0?'Updated '+data.spotifyShortcuts+' Spotify shortcut(s) and Afterdark.':'No existing Spotify shortcut found; Afterdark updated.')+(data.windowIcon?' Windows taskbar identity refreshed.':' Windows may cache the running taskbar icon.');
-     }catch{
-       help.textContent='Afterdark could not confirm the change. Press Apply icon to retry.';
-     }finally{busy=false;controls();button.removeAttribute('aria-busy')}
+     }catch(error){
+       help.textContent='Afterdark could not confirm the change ('+error.message+'). Press Apply icon to retry.';
+     }finally{busy=false;controls();button.removeAttribute('aria-busy');button.textContent=result;setTimeout(()=>{button.textContent='Apply icon'},4000)}
    });
+   let autoOn=null;
+   async function update(path,method){
+     const state=q('#update-state'),check=q('#update-check'),toggle=q('#update-toggle');
+     check.disabled=toggle.disabled=true;state.textContent=path==='/update/check'?'Checking…':'Working…';
+     try{
+       const data=await bridge(path,method);
+       autoOn=data.enabled;toggle.textContent='Automatic updates: '+(autoOn?'On':'Off');
+       state.textContent=path==='/update/check'?'Check started. Open this tab again in a minute for the result.':
+         (data.installed!==releaseVersion?'v'+data.installed+' is installed. Restart Spotify through Afterdark to load it.':data.last||'No checks yet.');
+     }catch(error){state.textContent='Could not reach the helper: '+error.message}
+     finally{check.disabled=false;toggle.disabled=autoOn===null}
+   }
+   q('#update-check').onclick=()=>update('/update/check','POST');
+   q('#update-toggle').onclick=()=>{if(autoOn!==null)update(autoOn?'/update/off':'/update/on','POST')};
    q('#updates-tab').onclick=()=>changeMode('updates');
    search.oninput=filter.onchange=filterItems;
-   q('#toggle').onclick=()=>{if(mode!=='updates')filterItems();panel.showModal();(mode==='updates'?q('#update-link'):search).focus({preventScroll:true})};
+   q('#toggle').onclick=()=>{if(mode!=='updates')filterItems();else update('/update/status');panel.showModal();(mode==='updates'?q('#update-check'):search).focus({preventScroll:true})};
    q('#close').onclick=()=>panel.close();
    panel.addEventListener('close',()=>{list.replaceChildren();matched=[];page=0});
    q('#reset').onclick=()=>{apply(null);setPerformance(studioReduced);persist()};

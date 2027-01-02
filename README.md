@@ -39,3 +39,6 @@ Launch Afterdark, open Afterdark → App icons, select a preview and press Apply
 ## Updating the normal Spotify icon
 
 When you press Apply icon inside the Afterdark picker, the installed Windows helper updates the current-user Spotify shortcuts that directly launch the official Spotify desktop client, including matching Start menu and existing taskbar links, as well as Afterdark's shortcuts. The Spotify executable, library, sign-in, and original shortcut launch arguments are unchanged. The current-user original link icons and application IDs are recorded so uninstall can restore them. The most recently applied edition controls the shared Spotify shortcuts. Windows may still cache the running taskbar image, but the helper now sets the live window's taskbar identity and relaunch icon when Windows permits it.
+
+
+Version 5.7.9: Check for updates and Automatic updates On/Off are in the in-client Updates tab, with latest check status. Setup closes only the existing icon bridge from its own installation before replacing the helper. Reopen Afterdark to load refreshed theme files.

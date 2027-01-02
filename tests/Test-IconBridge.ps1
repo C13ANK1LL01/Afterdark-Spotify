@@ -31,6 +31,12 @@ try{
         try{$result=Invoke-RestMethod -Uri "$url/status" -Headers $headers -TimeoutSec 2;break}catch{Start-Sleep -Milliseconds 200}
     }
     if(!$result.ok -or $result.id -cne $original){throw 'Local helper failed readiness/selection check'}
+    $updateStatus=Invoke-RestMethod -Uri "$url/update/status" -Headers $headers -TimeoutSec 5
+    if(!$updateStatus.ok -or $updateStatus.version -ne (Get-Content -LiteralPath (Join-Path $InstallDir 'release-version.txt') -Raw).Trim()){throw 'Update panel status failed'}
+    $badMethod=Invoke-WebRequest -Uri "$url/update/status" -Method Post -Headers $headers -SkipHttpErrorCheck -TimeoutSec 5
+    if($badMethod.StatusCode -ne 405){throw 'POST to read-only update status path was accepted'}
+    $updateStatus2=Invoke-RestMethod -Uri "$url/update/status" -Headers $headers -TimeoutSec 5
+    if($updateStatus2.enabled -ne $updateStatus.enabled){throw 'Read-only status changed automatic update policy'}
     $bad=@{Origin='https://xpui.app.spotify.com';'X-Afterdark-Token'=('0'*64)}
     $response=Invoke-WebRequest -Uri "$url/apply/250" -Method Post -Headers $bad -SkipHttpErrorCheck -TimeoutSec 5
     if($response.StatusCode -ne 403){throw 'Helper accepted invalid token'}
@@ -59,9 +65,15 @@ try{
         if($shell.CreateShortcut($path).IconLocation -ne $originalSpotifyIcon){throw 'Original Spotify icon was not restored'}
     }
     Write-Host 'Authenticated local icon bridge applied and verified Windows shortcut; blocked invalid token and origin.'
+    $ps=Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    & $ps -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $InstallDir 'Stop-IconBridge.ps1') -InstallDir $InstallDir
+    if($LASTEXITCODE -ne 0 -or !$p.WaitForExit(5000)){throw 'Installer helper-stop script did not close its installed bridge'}
+    Write-Host 'Installed helper stopped successfully before replacement.'
+
 }finally{
     if(!$p.HasExited){Stop-Process -Id $p.Id -Force}
     Restore-AfterdarkSpotifyShortcutIcons $InstallDir
     Remove-Item -LiteralPath ($officialTargets+@($unrelated)) -Force -ErrorAction SilentlyContinue
     Set-AfterdarkNativeShortcuts $InstallDir $original
 }
+

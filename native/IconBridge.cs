@@ -47,6 +47,28 @@ internal static class IconBridge {
         si.UseShellExecute=false;si.CreateNoWindow=true;si.WorkingDirectory=root;
         using(var p=Process.Start(si)) { if(!p.WaitForExit(20000)) return false; return p.ExitCode==0 && Selected()==id; }
     }
+    static Process RunScript(string file,string args) {
+        string ps=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"System32","WindowsPowerShell","v1.0","powershell.exe");
+        var si=new ProcessStartInfo(ps,"-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \""+Path.Combine(root,file)+"\" "+args);
+        si.UseShellExecute=false;si.CreateNoWindow=true;si.WorkingDirectory=root;
+        return Process.Start(si);
+    }
+    static string UpdateStatus() {
+        string last="";
+        try { var log=File.ReadAllLines(Path.Combine(root,"update.log")); if(log.Length>0) last=log[log.Length-1]; } catch {}
+        bool on=!File.Exists(Path.Combine(root,"auto-update-disabled.txt"));
+        last=Regex.Replace(last,@"[^A-Za-z0-9 .,:;()'/_-]"," ");
+        string installed=version;
+        try { installed=Read("installed-version.txt"); } catch {}
+        if(!Regex.IsMatch(installed,@"\A[0-9.]+\z")) installed=version;
+        return "{\"ok\":true,\"version\":\""+version+"\",\"installed\":\""+installed+"\",\"enabled\":"+(on?"true":"false")+",\"last\":\""+last+"\"}";
+    }
+    static bool Update(string action) {
+        if(action!="check"&&action!="on"&&action!="off")return false;
+        // A check runs on its own, because installing an update closes this helper.
+        if(action=="check") { using(RunScript("AutoUpdate.ps1","-Interactive")) {} return true; }
+        using(var p=RunScript("UpdateTask.ps1","-Mode "+(action=="on"?"Enable":"Disable"))) { return p.WaitForExit(20000) && p.ExitCode==0; }
+    }
     [DllImport("user32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
     static extern IntPtr LoadImage(IntPtr instance,string file,uint type,int cx,int cy,uint flags);
     [DllImport("user32.dll",SetLastError=true)]
@@ -110,9 +132,15 @@ internal static class IconBridge {
                 if(host!=("127.0.0.1:"+port)||origin==null||!Origins.Contains(origin)){Reply(s,403,null,"{}");return;}
                 string method=request[0],path=request[1];
                 bool status=path=="/status",apply=path.StartsWith("/apply/",StringComparison.Ordinal) && ValidId(path.Substring(7));
-                if(!status&&!apply&&path!="/import"){Reply(s,404,origin,"{}");return;}
+                bool update=path=="/update/status"||path=="/update/check"||path=="/update/on"||path=="/update/off";
+                if(!status&&!apply&&!update&&path!="/import"){Reply(s,404,origin,"{}");return;}
                 if(method=="OPTIONS"){Reply(s,204,origin,"");return;}
                 if(!EqualToken(secret)){Reply(s,403,origin,"{}");return;}
+                if(path=="/update/status"&&method=="GET"){Reply(s,200,origin,UpdateStatus());return;}
+                if(update&&path!="/update/status"&&method=="POST"){
+                    if(!Update(path.Substring(8))){Reply(s,500,origin,"{\"ok\":false}");return;}
+                    Reply(s,200,origin,UpdateStatus());return;
+                }
                 if(path=="/import"&&method=="POST"){
                     string id="";
                     using(var dlg=new System.Windows.Forms.OpenFileDialog()){
