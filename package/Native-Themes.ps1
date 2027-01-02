@@ -305,6 +305,7 @@ $apply.Add_Click({
         $form.UseWaitCursor=$true;$apply.Enabled=$false;$status.Text='Applying cosmetic theme...';$form.Refresh()
         Save-State
         [void](Set-AfterdarkSpotifyTheme $PSScriptRoot $script:state $catalog)
+        Open-AfterdarkSpotify
         Save-State;$status.Text='Theme applied. Spotify has opened.';$form.Close()
     }catch{$status.Text='Theme not applied.';Show-Error $_.Exception.Message}
     finally{$apply.Enabled=$true;$form.UseWaitCursor=$false}
