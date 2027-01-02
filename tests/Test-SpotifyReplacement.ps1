@@ -4,6 +4,18 @@ $ErrorActionPreference='Stop'
 if(((Get-AfterdarkSpotifyUninstallArguments) -join ' ') -cne 'uninstall --id Spotify.Spotify --exact --source winget --scope user'){throw 'Invalid uninstall package'}
 $download=@(Get-AfterdarkSpotifyDownloadArguments 'C:\Temp Folder\Spotify' 'x64')
 if(($download -join ' ') -cne 'download --id Spotify.Spotify --exact --source winget --scope user --architecture x64 --download-directory "C:\Temp Folder\Spotify"'){throw 'Invalid download package'}
+& {
+    $script:ready=$false
+    function Find-AfterdarkSpotify {if($script:ready){return 'spotify.exe'}}
+    function Test-AfterdarkSpotifyRunning {return $false}
+    function Get-AfterdarkStagedSpotifyInstaller {param($Directory);return 'fixture.exe'}
+    function Install-AfterdarkStagedSpotify {param($Path);if($Path -ne 'fixture.exe'){throw 'Wrong installer'};$script:ready=$true}
+    function Remove-AfterdarkDesktopSpotify {throw 'Uninstall on retry'}
+    function Get-AppxPackage {return $null}
+    function Invoke-AfterdarkWingetInstall {return -1978335226}
+    [void](Install-AfterdarkSpotifyDesktop)
+    if(-not $script:ready){throw 'Retry failed'}
+}
 $blocked=$false
 try{Remove-AfterdarkStoreSpotify ([pscustomobject]@{Name='Other.App';PackageFamilyName='other';SignatureKind='Store'})}catch{$blocked=$true}
 if(-not $blocked){throw 'Wrong appx package must never be removed'}

@@ -1,3 +1,4 @@
+. (Join-Path $PSScriptRoot "SpotifyReplacement.ps1")
 # Native Spotify launcher and strictly cosmetic Spicetify theme support.
 # This module never handles Spotify credentials, audio, DRM, downloads or ads.
 function Get-AfterdarkEdition {
@@ -74,9 +75,16 @@ function Install-AfterdarkSpotifyDesktop {
     # Never reinstall or upgrade an existing website-installed client.
     $existing=Find-AfterdarkSpotify
     if($existing){return $existing}
+    if(Get-Command Get-AppxPackage -ErrorAction SilentlyContinue){
+        $store=Get-AppxPackage -Name SpotifyAB.SpotifyMusic -ErrorAction SilentlyContinue | Where-Object {$_.PackageFamilyName -eq 'SpotifyAB.SpotifyMusic_zpdnekdrzrea0'}
+        if($store){throw 'Microsoft Store Spotify detected. Quit Spotify and use Start > Afterdark > Replace existing Spotify to switch versions. This requires confirmation.'}
+    }
     $exitCode=Invoke-AfterdarkWingetInstall 'Spotify.Spotify'
+    if($exitCode -eq -1978335226 -and -not (Find-AfterdarkSpotify)){
+        Invoke-AfterdarkInstallRetry
+    }
     $spotify=Find-AfterdarkSpotify
-    if(-not $spotify){throw "Official Spotify desktop installation did not complete (WinGet exit $exitCode). If Microsoft Store Spotify is installed, use the Spotify website version; existing installations are not removed automatically."}
+    if(-not $spotify){throw "Official Spotify desktop installation did not complete (WinGet exit $exitCode). Try the Windows installer at https://www.spotify.com/download/windows/ then reopen Afterdark."}
     return $spotify
 }
 function Install-AfterdarkSpicetify {

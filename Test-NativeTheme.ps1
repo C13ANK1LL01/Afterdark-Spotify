@@ -96,6 +96,7 @@ try{
 }
 & {
     $script:mockCalls=@()
+    function Get-AppxPackage {return $null}
     $script:mockSpotifyReady=$false
     $script:mockSpicetifyReady=$false
     function Find-AfterdarkSpotify { if($script:mockSpotifyReady){return 'fixture-spotify.exe'};return $null }
@@ -110,6 +111,7 @@ try{
     if((Install-AfterdarkSpotifyDesktop) -ne 'fixture-spotify.exe'){throw 'Missing Spotify installation was not detected'}
     if((Install-AfterdarkSpicetify) -ne 'fixture-spicetify.exe'){throw 'Missing Spicetify installation was not detected'}
     if(($script:mockCalls -join ',') -cne 'Spotify.Spotify,Spicetify.Spicetify'){throw 'Unexpected installation flow'}
+    function Get-AppxPackage {return $null}
     $script:mockSpotifyReady=$false
     function Invoke-AfterdarkWingetInstall { param($Package);return 5 }
     $failed=$false

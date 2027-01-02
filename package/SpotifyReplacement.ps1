@@ -69,6 +69,23 @@ function Install-AfterdarkStagedSpotify {
     $p=Start-Process -FilePath $Path -ArgumentList @('/silent','/skip-app-launch') -Wait -PassThru -ErrorAction Stop
     if($p.ExitCode -ne 0 -or -not (Find-AfterdarkSpotify)){throw "Replacement Spotify installation did not complete (exit $($p.ExitCode))."}
 }
+function Invoke-AfterdarkInstallRetry {
+    if(Find-AfterdarkSpotify){return}
+    if(Test-AfterdarkSpotifyRunning){throw 'WinGet 0x8A150006. Quit Spotify from the system tray and reopen Afterdark to retry.'}
+    $dir=Join-Path ([IO.Path]::GetTempPath()) ('AfterdarkRetry-'+[Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $dir -ErrorAction Stop | Out-Null
+    $verified=$null
+    try{
+        $verified=Get-AfterdarkStagedSpotifyInstaller $dir
+        if(-not (Find-AfterdarkSpotify)){Install-AfterdarkStagedSpotify $verified}
+        $verified=$null
+    }catch{
+        if($verified){throw ("WinGet 0x8A150006. "+$_.Exception.Message+"`r`nOfficial installer saved for manual retry: "+$verified)}
+        throw ("WinGet 0x8A150006. "+$_.Exception.Message+" Try https://www.spotify.com/download/windows/ and reopen Afterdark.")
+    }finally{
+        if(-not $verified){Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue}
+    }
+}
 function Get-AfterdarkReplacementReceiptPath {
     Join-Path (Join-Path $env:LOCALAPPDATA 'Afterdark') 'spotify-replacement.txt'
 }
