@@ -260,27 +260,63 @@ function Invoke-AfterdarkSpotifyRepair([string]$Cli){
     [void](Invoke-AfterdarkSpicetify $Cli @('backup'))
     return (Invoke-AfterdarkSpicetify $Cli @('apply'))
 }
+function Close-AfterdarkSpotifyForTheme {
+    $running=@(Get-Process -Name Spotify -ErrorAction SilentlyContinue)
+    if($running.Count -eq 0){return $true}
+    $choice=[System.Windows.Forms.MessageBox]::Show('Spotify must close briefly so Afterdark can safely update its theme files. Your playback will stop. Continue?','Afterdark Spotify','YesNo','Question')
+    if($choice -ne 'Yes'){return $false}
+    foreach($process in $running){try{if($process.MainWindowHandle -ne 0){[void]$process.CloseMainWindow()}}catch{}}
+    $deadline=(Get-Date).AddSeconds(12)
+    do{
+        Start-Sleep -Milliseconds 300
+        $running=@(Get-Process -Name Spotify -ErrorAction SilentlyContinue)
+    }while($running.Count -gt 0 -and (Get-Date) -lt $deadline)
+    if($running.Count -gt 0){
+        foreach($process in $running){try{Stop-Process -Id $process.Id -Force -ErrorAction Stop}catch{}}
+        Start-Sleep -Milliseconds 500
+    }
+    if(Get-Process -Name Spotify -ErrorAction SilentlyContinue){throw 'Spotify is still running. Close it manually, then retry the theme update.'}
+    return $true
+}
 function Invoke-AfterdarkSpicetify {
     param([string]$Cli,[string[]]$Arguments)
     if (-not $Cli -or -not (Test-Path -LiteralPath $Cli -PathType Leaf)) { throw 'Spicetify CLI is not installed.' }
-    # Invoke only the installed CLI. No elevation or additional extensions.
-    $previous=$ErrorActionPreference
-    try { $ErrorActionPreference='Continue'; $output=@(& $Cli @Arguments 2>&1 | ForEach-Object { [string]$_ }); $exitCode=$LASTEXITCODE } finally { $ErrorActionPreference=$previous }
-    $plain=($output -join [Environment]::NewLine) -replace ([string][char]27+'\[[0-9;]*[A-Za-z]'),''
+    # Capture native stdout/stderr directly. PowerShell's native pipeline corrupts
+    # Spicetify's carriage-return progress updates on some Windows builds.
+    $start=New-Object System.Diagnostics.ProcessStartInfo
+    $start.FileName=$Cli
+    $start.Arguments=($Arguments -join ' ')
+    $start.UseShellExecute=$false
+    $start.CreateNoWindow=$true
+    $start.RedirectStandardOutput=$true
+    $start.RedirectStandardError=$true
+    try{$start.StandardOutputEncoding=[Text.Encoding]::UTF8;$start.StandardErrorEncoding=[Text.Encoding]::UTF8}catch{}
+    $process=New-Object System.Diagnostics.Process
+    $process.StartInfo=$start
+    try{
+        if(-not $process.Start()){throw 'Could not start Spicetify.'}
+        $stdout=$process.StandardOutput.ReadToEndAsync()
+        $stderr=$process.StandardError.ReadToEndAsync()
+        $process.WaitForExit()
+        $exitCode=$process.ExitCode
+        $plain=($stdout.Result+[Environment]::NewLine+$stderr.Result) -replace ([string][char]27+'\[[0-9;]*[A-Za-z]'),''
+        $plain=$plain -replace '\r\n?',[Environment]::NewLine
+    }finally{$process.Dispose()}
     if ($exitCode -ne 0 -or $plain -match '(?im)^\s*(error|fatal|panic)\b') {
         $detail=Get-AfterdarkCliSummary $plain
         $stage=$Arguments | Select-Object -First 1
-        $failure=[Exception]::new("Spicetify $stage (exit $exitCode).`r`n$detail")
+        $failure=[Exception]::new("Spicetify $stage (exit $exitCode)." + [Environment]::NewLine + $detail)
         $failure.Data['BackupReady']=($plain -match 'success\s+Extracted backup' -and $plain -match 'Patching files\s+(\d+)/\1\b|success\s+Preprocessed|success\s+Finished preprocessing')
         throw $failure
     }
-    return ($output -join [Environment]::NewLine)
+    return $plain
 }
 function Set-AfterdarkSpotifyTheme {
     param([string]$InstallDir,[object]$State,[object[]]$Catalog)
     $cli=Find-AfterdarkSpicetify
     if (-not $cli) { throw 'Install Spicetify from its official instructions first, then reopen Theme Studio.' }
     if (-not (Find-AfterdarkSpotify)) { throw 'Native theming needs the compatible Spotify desktop installer from spotify.com, not the Microsoft Store version.' }
+    if(-not (Close-AfterdarkSpotifyForTheme)){throw 'Theme application cancelled; Spotify was left running.'}
     # Generate the configuration on first run before setting any keys.
     $configFile=Join-Path $env:APPDATA 'spicetify\config-xpui.ini'
     if(-not (Test-Path -LiteralPath $configFile)){[void](Invoke-AfterdarkSpicetify $cli @())}
