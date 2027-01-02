@@ -1,4 +1,4 @@
-# Afterdark Spotify Desktop v5.7.0 — Native Glass Edition
+# Afterdark Spotify Desktop v5.7.1 — Native Glass Edition
 
 The main Afterdark shortcut opens the **installed official Windows Spotify client**, not a browser or a playback remote. Log in with your regular Spotify account. Spotify itself provides the complete desktop experience, including offline downloads and lossless audio when supported by your account, region, device and Spotify version. Afterdark does not implement downloads, access audio, read credentials, alter subscriptions or bypass DRM.
 
@@ -23,3 +23,7 @@ The Full edition retains 70 gaming and 50 Formula 1 themes. All 250 original pal
 Version 5.6.9: 250 individually illustrated realistic icon designs replace the old recolored template. Themes, edition and icon IDs are preserved. Icon art is packaged locally; previews are lazily decoded in 36-item pages. The new shortcut artwork uses a versioned Windows icon path. Old pinned shortcuts may need repinning; Spotify’s running process icon is unchanged.
 
 Version 5.7.0: The icon apply handler brings the Windows confirmation to the foreground, refreshes Explorer after shortcut changes and updates only exact matching Afterdark pinned shortcut links. The in-app Apply link remains subject to Spotify external-protocol restrictions; Copy apply link provides an exact Win+R fallback without retyping the ID or running a background bridge.
+
+Version 5.7.1: All 250 shortcut icons use the original illustrated scene inside the Spotify circle with three dark wave cutouts. Theme colors, IDs, selections and favorites are unchanged. The gaming imagery is original game-inspired artwork; racing imagery is inspired by real team colors and circuits. Afterdark is unofficial. The Windows icon path is versioned to refresh the shell cache; old manually pinned shortcuts may need repinning. Spotify’s executable and running process icon are unchanged.
+
+Applying an icon updates matching Afterdark desktop, Start menu and existing pinned taskbar shortcuts, without modifying unrelated pins. Pin the Afterdark Native shortcut (not official Spotify) and repin if Windows caches the old icon. The live official Spotify process can retain Spotify's existing taskbar icon.

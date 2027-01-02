@@ -9,3 +9,5 @@ Automatic updater adds staged verified installer caching, finite launch-time che
 5.6.9 validates all 250 individual realistic artwork cells, unique grayscale structures, transparent PNG/ICO assets and the larger WebP in-client thumbnails.
 
 Version 5.7.0: The icon apply handler brings the Windows confirmation to the foreground, refreshes Explorer after shortcut changes and updates only exact matching Afterdark pinned shortcut links. The in-app Apply link remains subject to Spotify external-protocol restrictions; Copy apply link provides an exact Win+R fallback without retyping the ID or running a background bridge.
+
+5.7.1: Build checks 250 distinct scene-filled icon designs and multi-resolution PNG/ICO outputs. Windows installer and live Spotify validation remain CI/runtime dependent.

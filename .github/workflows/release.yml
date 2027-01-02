@@ -111,9 +111,9 @@ jobs:
           $originalOtherIcon=$shell.CreateShortcut($unrelatedPin).IconLocation
           try{
             Set-AfterdarkNativeShortcuts $root '250'
-            if($shell.CreateShortcut($ownedPin).IconLocation -notmatch 'realistic-v1[\\/]250\.ico'){throw 'Owned pinned icon was not updated'}
+            if($shell.CreateShortcut($ownedPin).IconLocation -notmatch 'scene-logo-v2[\\/]250\.ico'){throw 'Owned pinned icon was not updated'}
             if($shell.CreateShortcut($unrelatedPin).IconLocation -cne $originalOtherIcon){throw 'Unrelated pinned shortcut was modified'}
-            if($shell.CreateShortcut($shortcut).IconLocation -notmatch 'realistic-v1[\\/]250\.ico'){throw 'Shortcut icon was not updated'}
+            if($shell.CreateShortcut($shortcut).IconLocation -notmatch 'scene-logo-v2[\\/]250\.ico'){throw 'Shortcut icon was not updated'}
             if((Get-AfterdarkIconId $root) -cne '250'){throw 'Shortcut icon selection was not persisted'}
           }finally{
             Remove-Item -LiteralPath $ownedPin,$unrelatedPin -Force -ErrorAction SilentlyContinue
@@ -130,7 +130,7 @@ jobs:
           $tag="v$version"
           gh release view $tag 2>$null
           if ($LASTEXITCODE -eq 0) { throw 'Release already exists; refusing to overwrite' }
-          gh release create $tag "dist/Afterdark-Spotify-$version-Setup.exe" "dist/Afterdark-Spotify-$version-Windows.zip" --target "$env:GITHUB_SHA" --title $tag --notes 'Direct signed Spotify downloads and checksum-verified Spicetify setup. No WinGet required. Replacement is optional.' --prerelease
+          gh release create $tag "dist/Afterdark-Spotify-$version-Setup.exe" "dist/Afterdark-Spotify-$version-Windows.zip" --target "$env:GITHUB_SHA" --title $tag --notes '250 redesigned scene-filled Spotify shortcut icons. Original themes, icon IDs, and settings preserved.' --prerelease
           if ($LASTEXITCODE -ne 0) { throw 'Release failed' }
 
 

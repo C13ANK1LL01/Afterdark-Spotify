@@ -8,7 +8,7 @@ shutil.copytree(root/'package',out)
 ext=out/'extension';shutil.copytree(root/'web',ext)
 icons=ext/'icons';icons.mkdir()
 # New versioned path ensures the Windows Shell does not reuse old recolor cache entries.
-shortcut_icons=icons/'realistic-v1';shortcut_icons.mkdir()
+shortcut_icons=icons/'scene-logo-v2';shortcut_icons.mkdir()
 items=catalog.catalog()
 assert len(items)==len({t['id'] for t in items})==len({t['name'] for t in items})==len({tuple(t['colors']) for t in items})==250
 assert sum(t['category']=='Formula 1' for t in items)==50
@@ -22,7 +22,7 @@ for t in items:
     # Grayscale downsample ensures no mere hue variants pass the unique-art check.
     gray=im.convert('L').resize((24,24),Image.Resampling.LANCZOS)
     structure.add(hashlib.sha256(gray.tobytes()).hexdigest())
-    assert im.getchannel('A').getextrema()==(0,255),t['id']
+    assert im.size==(192,192) and im.getchannel('A').getextrema()==(255,255),t['id']
     t['icon']='icons/'+t['id']+'.png'
     # A small original thumbnail, decoded only while the icon picker is open.
     thumb=im.resize((56,56),Image.Resampling.LANCZOS)
@@ -30,7 +30,7 @@ for t in items:
     thumb.save(preview,format='WEBP',quality=82,method=4)
     icon_previews[t['id']]=base64.b64encode(preview.getvalue()).decode('ascii')
     with Image.open(io.BytesIO(preview.getvalue())) as decoded:
-        assert decoded.size==(56,56) and decoded.mode=='RGBA'
+        assert decoded.size==(56,56) and decoded.mode in ('RGB','RGBA')
         delta=ImageChops.difference(decoded.convert('RGB'),thumb.convert('RGB'))
         assert max(ImageStat.Stat(delta).mean)<16,t['id']
 assert len(structure)==250,'Each icon must have distinct image structure'

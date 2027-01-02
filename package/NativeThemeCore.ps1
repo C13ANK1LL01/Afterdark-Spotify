@@ -289,7 +289,7 @@ function Set-AfterdarkNativeShortcuts {
     param([string]$InstallDir,[string]$IconId)
     $e=Get-AfterdarkEdition $InstallDir
     $IconId=Get-AfterdarkIconId $InstallDir $IconId
-    $icon=Join-Path $InstallDir "extension\icons\realistic-v1\$IconId.ico"
+    $icon=Join-Path $InstallDir "extension\icons\scene-logo-v2\$IconId.ico"
     if(-not (Test-Path -LiteralPath $icon -PathType Leaf)){throw 'Missing shortcut icon.'}
     $ps=Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $launchArgs='-NoLogo -NoProfile -WindowStyle Hidden -STA -ExecutionPolicy Bypass -File "'+(Join-Path $InstallDir 'Launch-Native.ps1')+'"'

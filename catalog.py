@@ -29,7 +29,7 @@ def catalog(friend=False):
             out.append(dict(id=f'{i:03}',name=name,category=cat,colors=colors))
     assert len(out)==250 and len(set(x['name'] for x in out))==250
     return out
-# Original individually illustrated artwork, packed in ten 5×5 WebP atlases.
+# Original scene-filled Spotify marks, packed in ten 5×5 WebP atlases.
 # IDs and palettes are deliberately unchanged; the artwork is independent.
 from functools import lru_cache
 ART_CELL=192

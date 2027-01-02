@@ -233,7 +233,16 @@ function Refresh-Themes {
         Update-Preview
     }finally{$script:sync=$false}
 }
+$script:afterdarkWindowIcon=$null
 function Update-Icon {
+    $icoPath=Join-Path $PSScriptRoot ("extension\icons\scene-logo-v2\"+$script:state.icon+'.ico')
+    if(Test-Path -LiteralPath $icoPath -PathType Leaf){
+        $newIcon=[Drawing.Icon]::new($icoPath)
+        $previous=$script:afterdarkWindowIcon
+        $form.Icon=$newIcon
+        $script:afterdarkWindowIcon=$newIcon
+        if($previous){$previous.Dispose()}
+    }
     if($iconPreview.Image){$iconPreview.Image.Dispose();$iconPreview.Image=$null}
     $file=Join-Path $PSScriptRoot ("extension\icons\"+$script:state.icon+'.png')
     if(Test-Path -LiteralPath $file){
@@ -292,7 +301,7 @@ $fav.Add_Click({
 $resetColors.Add_Click({$script:state.custom=[ordered]@{};Update-Preview})
 $iconPicker.Add_SelectedIndexChanged({if($iconPicker.SelectedIndex -ge 0){$script:state.icon=$catalog[$iconPicker.SelectedIndex].id;Update-Icon}})
 $iconApply.Add_Click({
-    try{Set-AfterdarkNativeShortcuts $PSScriptRoot $script:state.icon;Save-State;$status.Text='Shortcut icon updated.'}catch{Show-Error $_.Exception.Message}
+    try{Set-AfterdarkNativeShortcuts $PSScriptRoot $script:state.icon;Save-State;$status.Text='Desktop, Start and matching pinned Afterdark icons updated. Repin if Windows caches the old icon.'}catch{Show-Error $_.Exception.Message}
 })
 $performanceToggle.Add_CheckedChanged({$script:state.performanceMode=$performanceToggle.Checked;Update-Preview})
 $help.Add_Click({Start-Process 'https://spicetify.app/docs/getting-started'})
@@ -349,5 +358,5 @@ $status.Text=if(Find-AfterdarkSpicetify){'Spicetify available. Choose a palette 
 try{
     if($SelfTest){if($list.Items.Count -ne 250 -or $iconPicker.Items.Count -ne 250 -or $glassPicker.Items.Count -ne 4 -or $backdropPicker.Items.Count -ne 2){throw 'Studio catalog or glass controls failed.'};Write-Host 'Native studio UI loaded 250 themes and icons.'}
     else{[void]$form.ShowDialog();Save-State}
-}finally{if($iconPreview.Image){$iconPreview.Image.Dispose()};$preview.BackgroundImage=$null;if($script:wallThumb){$script:wallThumb.Dispose()};if($script:previewComposite){$script:previewComposite.Dispose()};$form.Dispose()}
+}finally{if($iconPreview.Image){$iconPreview.Image.Dispose()};$preview.BackgroundImage=$null;if($script:wallThumb){$script:wallThumb.Dispose()};if($script:previewComposite){$script:previewComposite.Dispose()};$form.Dispose();if($script:afterdarkWindowIcon){$script:afterdarkWindowIcon.Dispose()}}
 
