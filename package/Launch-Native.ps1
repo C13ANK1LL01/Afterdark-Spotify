@@ -39,6 +39,7 @@ try{
     $state=Get-AfterdarkThemeState $old $catalog
     if($state.background -eq 'wallpaper' -and -not (Get-AfterdarkWallpaperInfo $PSScriptRoot)){$state.background='gradient'}
     [void](Set-AfterdarkSpotifyTheme $PSScriptRoot $state $catalog)
+    Open-AfterdarkSpotify
 }catch{
     $problem=$_.Exception.Message
     if($problem -like 'Spicetify *' -and (Find-AfterdarkSpicetify)){
