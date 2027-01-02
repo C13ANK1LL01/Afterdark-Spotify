@@ -1,52 +1,186 @@
-/* Afterdark Cloud-inspired native glass. The only image is a local, explicitly
-   selected wallpaper. This stylesheet affects decorative layout surfaces only,
-   never music, account controls, login, ads, payment, media, or DRM. */
+/* Afterdark's original visual-only theme. No bundle rewriting, content
+   changes, network requests, or alteration of Spotify's playback behavior. */
 /*__AFTERDARK_GLASS_VARS__*/
-/* The real native UI remains intact. Structural shells must be transparent
-   so the native renderer's full-window wallpaper can show through. */
-html:has(.Root__top-container){
+
+/* Palette bridge: Spotify's own Encore color tokens keep native controls,
+   typography and menus intact. Do not recolor over-media or status palettes. */
+html.afterdark-themed {
+  color-scheme:var(--ad-color-scheme,dark);
   background-color:var(--ad-base)!important;
   background-image:var(--ad-backdrop)!important;
-  background-size:cover!important;
-  background-position:center center!important;
-  background-repeat:no-repeat!important;
-  background-attachment:fixed!important;
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+  --ad-muted:color-mix(in srgb,var(--ad-text) 85%,var(--ad-base));
+  --ad-panel-muted:color-mix(in srgb,var(--ad-panel-text) 85%,var(--ad-panel));
+  --ad-hover:color-mix(in srgb,var(--ad-edge) 48%,var(--ad-panel));
+  --ad-outline:color-mix(in srgb,var(--ad-panel-text) 32%,var(--ad-panel));
+  --spice-main:var(--ad-base)!important;
+  --spice-sidebar:var(--ad-panel)!important;
+  --spice-player:var(--ad-panel)!important;
+  --spice-card:var(--ad-panel)!important;
+  --spice-text:var(--ad-text)!important;
+  --spice-subtext:var(--ad-muted)!important;
+  --spice-button:var(--ad-accent)!important;
+  --spice-button-active:var(--ad-accent)!important;
 }
-body:has(.Root__top-container),#main:has(.Root__top-container),.Root:has(.Root__top-container),.Root__top-container{
-  background-color:transparent!important;background-image:none!important;
+html.afterdark-themed,
+html.afterdark-themed :is(.encore-dark-theme,.encore-base-set) {
+  --background-base:var(--ad-base)!important;
+  --background-highlight:var(--ad-panel)!important;
+  --background-press:var(--ad-edge)!important;
+  --background-elevated-base:var(--ad-panel)!important;
+  --background-elevated-highlight:var(--ad-hover)!important;
+  --background-elevated-press:var(--ad-edge)!important;
+  --background-tinted-base:color-mix(in srgb,var(--ad-edge) 34%,transparent)!important;
+  --background-tinted-highlight:color-mix(in srgb,var(--ad-edge) 60%,transparent)!important;
+  --background-tinted-press:var(--ad-edge)!important;
+  --text-base:var(--ad-text)!important;
+  --text-subdued:var(--ad-muted)!important;
+  --text-bright-accent:var(--ad-readable-accent,var(--ad-accent))!important;
+  --essential-base:var(--ad-text)!important;
+  --essential-subdued:var(--ad-muted)!important;
+  --essential-bright-accent:var(--ad-readable-accent,var(--ad-accent))!important;
+  --decorative-base:var(--ad-text)!important;
+  --decorative-subdued:var(--ad-outline)!important;
 }
-.Root__main-view{
-  background-color:var(--ad-glass-main)!important;
-  background-image:none!important;
+html.afterdark-themed :is(.encore-elevated-set,.encore-overlay-set) {
+  --background-base:var(--ad-panel)!important;
+  --background-highlight:var(--ad-hover)!important;
+  --background-press:var(--ad-edge)!important;
+  --background-elevated-base:var(--ad-panel)!important;
+  --background-elevated-highlight:var(--ad-hover)!important;
+  --background-elevated-press:var(--ad-edge)!important;
+  --text-base:var(--ad-panel-text)!important;
+  --text-subdued:var(--ad-panel-muted)!important;
+  --essential-base:var(--ad-panel-text)!important;
+  --essential-subdued:var(--ad-panel-muted)!important;
+  --text-bright-accent:var(--ad-panel-readable-accent,var(--ad-accent))!important;
+  --essential-bright-accent:var(--ad-panel-readable-accent,var(--ad-accent))!important;
 }
-.main-view-container:not(.Root__main-view),.main-view-container__scroll-node,
-.main-view-container__scroll-node-child,
-.main-view-container__scroll-node-child-spacer,
-[data-testid="main-view"]:not(.Root__main-view){
+html.afterdark-themed .encore-bright-accent-set {
+  --background-base:var(--ad-accent)!important;
+  --background-highlight:color-mix(in srgb,var(--ad-accent) 90%,white)!important;
+  --background-press:color-mix(in srgb,var(--ad-accent) 90%,black)!important;
+  --text-base:var(--ad-accent-ink)!important;
+  --text-subdued:var(--ad-accent-ink)!important;
+  --essential-base:var(--ad-accent-ink)!important;
+}
+
+/* Main layout. Stable semantic selectors, no DOM observation or universal
+   filters. Artwork and native scrolling are left untouched. */
+html.afterdark-themed :is(body,#main,.Root,.Root__top-container) {
   background-color:transparent!important;
   background-image:none!important;
 }
-.Root__left-sidebar,.Root__nav-bar,.Root__right-sidebar{
-  background-color:var(--ad-glass-side)!important;
+html.afterdark-themed .Root__main-view {
+  background-color:var(--ad-glass-main)!important;
+  background-image:none!important;
+  color:var(--ad-text);
+}
+html.afterdark-themed :is(.main-view-container:not(.Root__main-view),
+.main-view-container__scroll-node,.main-view-container__scroll-node-child,
+.main-view-container__scroll-node-child-spacer,[data-testid="main-view"]:not(.Root__main-view)) {
+  background-color:transparent!important;
   background-image:none!important;
 }
-.main-yourLibraryX-libraryRootlist,.main-yourLibraryX-entryPoints,
-[data-testid="your-library"]:not(.Root__left-sidebar):not(.Root__nav-bar){
-  background-color:transparent!important;background-image:none!important;
+html.afterdark-themed :is(.Root__left-sidebar,.Root__nav-bar,.Root__right-sidebar,
+.main-yourLibraryX-libraryContainer,.main-nowPlayingView-nowPlayingView,
+[data-testid="right-sidebar"],.main-queue-queue) {
+  background-color:var(--ad-glass-side)!important;
+  background-image:none!important;
+  color:var(--ad-panel-text);
 }
-.main-card-card,[data-testid="card-container"]{
+html.afterdark-themed :is(.main-yourLibraryX-libraryRootlist,.main-yourLibraryX-entryPoints,
+[data-testid="your-library"]:not(.Root__left-sidebar):not(.Root__nav-bar)) {
+  background-color:transparent!important;
+  background-image:none!important;
+}
+html.afterdark-themed :is(.Root__globalNav,.main-globalNav-globalNav,.Root__top-bar,
+.main-topBar-container,.main-topBar-background,.Root__now-playing-bar,.main-nowPlayingBar-nowPlayingBar) {
+  background-color:var(--ad-glass-chrome)!important;
+  color:var(--ad-panel-text);
+}
+html.afterdark-themed :is(.Root__now-playing-bar,.main-topBar-background) {
+  backdrop-filter:var(--ad-rich-blur,var(--ad-glass-blur));
+}
+html.afterdark-themed :is(.main-home-homeHeader,.main-home-filterChipsSection,
+.main-home-filterChipsSectionActive,.main-actionBar-ActionBar) {
+  background-color:var(--ad-panel)!important;
+  background-image:none!important;
+}
+html.afterdark-themed :is(.main-card-card,[data-testid="card-container"],
+.main-nowPlayingView-section,.main-shelf-shelfCard,.main-gridContainer-gridContainer .main-card-card) {
   background-color:var(--ad-glass-card)!important;
-  border-radius:10px;
-  transition:var(--ad-card-transition)!important;
+  transition:var(--ad-rich-transition,var(--ad-card-transition))!important;
 }
-.main-card-card:hover,[data-testid="card-container"]:hover{
+html.afterdark-themed :is(.main-card-card,[data-testid="card-container"]):hover {
   background-color:var(--ad-glass-hover)!important;
 }
-/* Keep header/player sufficiently tinted. Blur is active in Frosted only. */
-.Root__now-playing-bar,.main-topBar-background{
-  background-color:var(--ad-glass-chrome)!important;
-  backdrop-filter:var(--ad-glass-blur);
+html.afterdark-themed :is(.main-trackList-trackListRow:hover,
+.main-trackList-trackListRow[aria-selected="true"],.main-yourLibraryX-listRow[aria-selected="true"]) {
+  background-color:var(--ad-hover)!important;
 }
-:focus-visible{outline-color:var(--spice-button)}
-@media(prefers-reduced-motion:reduce){.main-card-card{transition:none!important}}
+html.afterdark-themed :is(.main-trackList-rowMainContentTitle,.main-trackList-rowSectionEnd,
+.main-contextMenu-menuItemButton,.main-globalNav-navLinkActive) {
+  color:var(--text-base,var(--ad-text))!important;
+}
+html.afterdark-themed :is(.main-genericButton-button,.x-filterBox-expandButton) {
+  color:var(--text-subdued,var(--ad-muted));
+}
+html.afterdark-themed :is(.main-contextMenu-menu,.main-dropDown-dropDown,
+.main-popupModal-content,.main-settings-section,.main-settings-sectionContainer) {
+  background-color:var(--ad-panel)!important;
+  color:var(--ad-panel-text);
+}
+html.afterdark-themed .main-contextMenu-menuItemButton:hover {
+  background-color:var(--ad-hover)!important;
+}
+html.afterdark-themed :is(.main-globalNav-searchInputContainer,.main-globalNav-searchInputSearch,
+[data-testid="search-input"],.x-filterBox-filterInput) {
+  background-color:var(--ad-panel)!important;
+  color:var(--ad-panel-text)!important;
+}
+html.afterdark-themed :is([data-testid="search-input"],.main-globalNav-searchInputSearch)::placeholder {
+  color:var(--ad-panel-muted);
+}
+html.afterdark-themed :is(.main-playButton-PlayButton,.main-playButton-PlayButton > button) {
+  background-color:var(--ad-accent)!important;
+  color:var(--ad-accent-ink)!important;
+}
+html.afterdark-themed :is(.x-progressBar-progressBarBg,.progress-bar__bg) {
+  background-color:var(--ad-edge)!important;
+}
+html.afterdark-themed :is(.x-progressBar-progressBarFill,.progress-bar__fg) {
+  background-color:var(--ad-accent)!important;
+}
+html.afterdark-themed :is([data-testid="control-button-shuffle"],[data-testid="control-button-repeat"])[aria-pressed="true"] {
+  color:var(--ad-panel-readable-accent,var(--ad-accent))!important;
+}
+html.afterdark-themed :focus-visible {
+  outline-color:var(--ad-readable-accent,var(--ad-accent));
+}
 
+/* Performance mode: a static solid canvas avoids wallpaper decoding, fixed
+   background painting, backdrop filters, and card transition repaints. */
+html.afterdark-themed.afterdark-reduce-effects {
+  background-image:none!important;
+}
+html.afterdark-themed.afterdark-reduce-effects .Root__main-view {
+  background-color:var(--ad-base)!important;
+}
+html.afterdark-themed.afterdark-reduce-effects :is(.Root__left-sidebar,.Root__nav-bar,
+.Root__right-sidebar,.main-yourLibraryX-libraryContainer,.main-nowPlayingView-nowPlayingView,
+[data-testid="right-sidebar"],.main-queue-queue,.Root__globalNav,.main-globalNav-globalNav,
+.Root__top-bar,.main-topBar-container,.main-topBar-background,.Root__now-playing-bar,
+.main-nowPlayingBar-nowPlayingBar,.main-card-card,[data-testid="card-container"],.main-nowPlayingView-section) {
+  background-color:var(--ad-panel)!important;
+  backdrop-filter:none!important;
+  transition:none!important;
+}
+html.afterdark-themed.afterdark-reduce-effects :is(.main-card-card,[data-testid="card-container"]):hover {
+  background-color:var(--ad-hover)!important;
+}
+@media(prefers-reduced-motion:reduce) {
+  html.afterdark-themed :is(.main-card-card,[data-testid="card-container"]){transition:none!important}
+}

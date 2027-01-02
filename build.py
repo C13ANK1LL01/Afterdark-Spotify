@@ -27,4 +27,5 @@ shutil.copy(icons/'221.png',icons/'default.png')
 print('Validated 250 themes and 250 original icons; built native Spotify launcher, native glass/wallpaper theme studio and optional web theme package.')
 
 picker=out/'native-picker.js'
-picker.write_text(picker.read_text(encoding='utf8').replace('__AD_ITEMS__',json.dumps(items)).replace('__AD_EDITION__',json.dumps((out/'edition.txt').read_text().strip())),encoding='utf8')
+picker_items=[{k:t[k] for k in ('id','name','category','colors')} for t in items]
+picker.write_text(picker.read_text(encoding='utf8').replace('__AD_ITEMS__',json.dumps(picker_items,separators=(',',':'))).replace('__AD_EDITION__',json.dumps((out/'edition.txt').read_text().strip())),encoding='utf8')

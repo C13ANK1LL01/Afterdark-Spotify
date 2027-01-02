@@ -517,6 +517,7 @@ function ConvertTo-AfterdarkGlassCss {
     param([System.Collections.IDictionary]$Palette,[object]$State,[string]$Template,[string]$EditionName)
     foreach($key in @('bg','panel','accent','edge')){if(-not (Test-AfterdarkColor $Palette[$key])){throw 'Invalid palette.'}}
     $glass=Get-AfterdarkGlassValues $State.glassMode
+    $richBlur=$glass.Blur
     if($State.performanceMode -ne $false){$glass.Blur='none'}
     $transition=if($State.performanceMode -ne $false){'none'}else{'background-color 150ms ease'}
     $dim=[Math]::Min(80,[Math]::Max(0,[int]$State.wallpaperDim))/100.0
@@ -535,6 +536,21 @@ function ConvertTo-AfterdarkGlassCss {
         ':root {'
         ('  --ad-backdrop: '+$back+';')
         ('  --ad-base: '+$Palette.bg+';')
+        ('  --ad-panel: '+$Palette.panel+';')
+        ('  --ad-accent: '+$Palette.accent+';')
+        ('  --ad-edge: '+$Palette.edge+';')
+        ('  --ad-text: '+(Get-AfterdarkTextColor $Palette.bg)+';')
+        ('  --ad-panel-text: '+(Get-AfterdarkTextColor $Palette.panel)+';')
+        ('  --ad-accent-ink: '+(Get-AfterdarkTextColor $Palette.accent)+';')
+        ('  --ad-background-mode: '+$State.background+';')
+        ('  --ad-performance-default: '+$(if($State.performanceMode -ne $false){'1'}else{'0'})+';')
+        ('  --ad-alpha-main: '+$glass.Surface.ToString('0.00',[Globalization.CultureInfo]::InvariantCulture)+';')
+        ('  --ad-alpha-side: '+$glass.Side.ToString('0.00',[Globalization.CultureInfo]::InvariantCulture)+';')
+        ('  --ad-alpha-card: '+$glass.Card.ToString('0.00',[Globalization.CultureInfo]::InvariantCulture)+';')
+        ('  --ad-alpha-hover: '+$glass.Hover.ToString('0.00',[Globalization.CultureInfo]::InvariantCulture)+';')
+        ('  --ad-alpha-chrome: '+$glass.Chrome.ToString('0.00',[Globalization.CultureInfo]::InvariantCulture)+';')
+        ('  --ad-rich-blur: '+$richBlur+';')
+        '  --ad-rich-transition: background-color 150ms ease;'
         ('  --ad-glass-main: '+(ConvertTo-AfterdarkRgba $Palette.bg $glass.Surface)+';')
         ('  --ad-glass-side: '+(ConvertTo-AfterdarkRgba $Palette.panel $glass.Side)+';')
         ('  --ad-glass-card: '+(ConvertTo-AfterdarkRgba $Palette.panel $glass.Card)+';')
