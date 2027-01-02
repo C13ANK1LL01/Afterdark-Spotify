@@ -33,8 +33,17 @@ function Install-AfterdarkDirectCli {
         Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/spicetify/cli/releases/download/v2.47.0/spicetify-2.47.0-windows-$arch.zip" -OutFile $zip -TimeoutSec 180 -ErrorAction Stop
         if((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine $hash){throw 'Spicetify checksum mismatch.'}
         Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $tmp 'extract')
+        $extract=Join-Path $tmp 'extract'
         $target=Join-Path $dir 'spicetify.exe'
-        Move-Item -LiteralPath (Join-Path $tmp 'extract\spicetify.exe') -Destination $target -ErrorAction Stop
+        # The official ZIP includes jsHelper runtime scripts required by apply.
+        # Copy the complete distribution, not just the executable.
+        Copy-Item -Path (Join-Path $extract '*') -Destination $dir -Recurse -Force -ErrorAction Stop
+        foreach($required in @('jsHelper\homeConfig.js','jsHelper\expFeatures.js')){
+            if(-not (Test-Path -LiteralPath (Join-Path $dir $required) -PathType Leaf)){
+                throw "Spicetify package is incomplete: missing $required"
+            }
+        }
+        if(-not (Test-Path -LiteralPath $target -PathType Leaf)){throw 'Spicetify executable missing after extraction.'}
         return $target
     }finally{Remove-Item -LiteralPath $tmp -Force -Recurse -ErrorAction SilentlyContinue}
 }
