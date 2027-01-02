@@ -25,7 +25,9 @@ jobs:
           python build.py
           node test.js
           $csc=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-          & $csc /nologo /target:winexe /optimize+ /out:dist/desktop-package/IconBridge-v1.exe native/IconBridge.cs
+          $source=(Resolve-Path 'native/IconBridge.cs').Path
+          $output=Join-Path (Resolve-Path 'dist/desktop-package').Path 'IconBridge-v1.exe'
+          & $csc /nologo /target:winexe /optimize+ "/out:$output" "$source"
           if($LASTEXITCODE -ne 0){throw 'Icon helper compilation failed'}
       - name: Exercise theme studio in Chromium against local fixture
         run: |
