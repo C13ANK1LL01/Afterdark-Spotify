@@ -9,10 +9,16 @@ SetCompressor /SOLID lzma
 ShowInstDetails show
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_TEXT "Open Afterdark Spotify"
+!define MUI_FINISHPAGE_RUN_FUNCTION LaunchAfterdark
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
+Function LaunchAfterdark
+  Exec '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File "$INSTDIR\Launch-Native.ps1"'
+FunctionEnd
 Function .onInit
   StrCpy $INSTDIR "$LOCALAPPDATA\Afterdark\SpotifyNative"
 FunctionEnd
@@ -132,6 +138,7 @@ Section "Uninstall"
   Delete "$INSTDIR\Launch-Native.ps1"
   Delete "$INSTDIR\native-user.css"
   Delete "$INSTDIR\native-theme-applied.json"
+  Delete "$INSTDIR\native-setup-consent.txt"
   ; Keep native-theme-settings.json and native-wallpaper.jpg for reinstall; never touch Spotify/Spicetify files.
   Delete "$INSTDIR\Setup.ps1"
   Delete "$INSTDIR\Remove-Setup.ps1"

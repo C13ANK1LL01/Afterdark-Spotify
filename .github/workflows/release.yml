@@ -68,7 +68,7 @@ jobs:
           $version=(Get-Content VERSION -Raw).Trim()
           $root=Join-Path $env:LOCALAPPDATA 'Afterdark\SpotifyNative'
           New-Item -ItemType Directory -Path $root -Force | Out-Null
-          Set-Content -LiteralPath (Join-Path $root 'installed-version.txt') -Value '5.1.0' -Encoding ASCII
+          Set-Content -LiteralPath (Join-Path $root 'installed-version.txt') -Value '5.2.0' -Encoding ASCII
           $installer=(Resolve-Path "dist/Afterdark-Spotify-$version-Setup.exe").Path
           $p=Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru
           if($p.ExitCode -ne 0){throw "Installer smoke test failed: $($p.ExitCode)"}
@@ -90,6 +90,6 @@ jobs:
           $tag="v$version"
           gh release view $tag 2>$null
           if ($LASTEXITCODE -eq 0) { throw 'Release already exists; refusing to overwrite' }
-          gh release create $tag "dist/Afterdark-Spotify-$version-Setup.exe" "dist/Afterdark-Spotify-$version-Windows.zip" --target "$env:GITHUB_SHA" --title $tag --notes 'Guided automatic Spicetify setup via WinGet on first launch or Apply in Theme Studio, with user confirmation. Automatically reapply when necessary, reuse unchanged themes, performance mode disables blur and decorative card transitions, one wallpaper layer, all 250 themes/icons and local 4K backgrounds retained. Native Spotify controls playback and subscription features. Windows install and theme studio smoke tests; live Spotify and actual WinGet installation are not tested.' --prerelease
+          gh release create $tag "dist/Afterdark-Spotify-$version-Setup.exe" "dist/Afterdark-Spotify-$version-Windows.zip" --target "$env:GITHUB_SHA" --title $tag --notes 'Integrated official Spotify desktop and Spicetify dependency setup for both editions using explicit WinGet consent, only installs missing components, opens Afterdark at the end of setup. Official Spotify files download directly from Spotify through WinGet; proprietary files are not included in this archive. Fresh Spotify requires normal sign-in before themes apply. Existing 250 palettes/icons, local 4K wallpapers, performance mode and auto updates retained. Windows installer and fixture tests passed; live vendor downloads and Spotify account are not tested.' --prerelease
           if ($LASTEXITCODE -ne 0) { throw 'Release failed' }
 

@@ -52,6 +52,11 @@ if(-not $rendered.Contains(('url("./afterdark-wallpapers/'+$name+'")')) -or $ren
 [IO.File]::WriteAllText((Join-Path $fixture 'wallpaper.css'),$rendered,[Text.Encoding]::ASCII)
 $argsExpected=@('install','--id','Spicetify.Spicetify','--exact','--source','winget','--scope','user')
 if(((Get-AfterdarkWingetInstallArguments) -join ' ') -cne ($argsExpected -join ' ')){throw 'WinGet package selection failed'}
+$spotifyArgs=Get-AfterdarkWingetInstallArguments 'Spotify.Spotify'
+if(($spotifyArgs -join ' ') -cne 'install --id Spotify.Spotify --exact --source winget --scope user'){throw 'Official Spotify package selection failed'}
+$rejected=$false
+try{[void](Get-AfterdarkWingetInstallArguments 'other.package')}catch{$rejected=$true}
+if(-not $rejected){throw 'Unexpected package must be rejected'}
 if(-not (Get-AfterdarkThemeState $null $catalog).performanceMode){throw 'Performance mode must default on'}
 $tmp=Join-Path ([IO.Path]::GetTempPath()) ('AfterdarkReceipt-'+[Guid]::NewGuid().ToString('N'))
 $oldAppData=$env:APPDATA
@@ -80,7 +85,38 @@ try{
     Add-Content -LiteralPath $fake -Value 'updated'
     if(Test-AfterdarkThemeCurrent $install $fake){throw 'Spotify update should reapply'}
 }finally{$env:APPDATA=$oldAppData;Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue}
-Write-Host 'WinGet argument validation and launch fingerprint tests passed.'
+& {
+    $script:mockCalls=@()
+    function Find-AfterdarkSpotify { return 'fixture-spotify.exe' }
+    function Find-AfterdarkSpicetify { return 'fixture-spicetify.exe' }
+    function Invoke-AfterdarkWingetInstall { param($Package) $script:mockCalls+=@($Package);throw 'Unexpected reinstall' }
+    if((Install-AfterdarkSpotifyDesktop) -ne 'fixture-spotify.exe'){throw 'Existing Spotify not reused'}
+    if((Install-AfterdarkSpicetify) -ne 'fixture-spicetify.exe'){throw 'Existing Spicetify not reused'}
+    if($script:mockCalls.Count -ne 0){throw 'Existing dependencies must not be reinstalled'}
+}
+& {
+    $script:mockCalls=@()
+    $script:mockSpotifyReady=$false
+    $script:mockSpicetifyReady=$false
+    function Find-AfterdarkSpotify { if($script:mockSpotifyReady){return 'fixture-spotify.exe'};return $null }
+    function Find-AfterdarkSpicetify { if($script:mockSpicetifyReady){return 'fixture-spicetify.exe'};return $null }
+    function Invoke-AfterdarkWingetInstall {
+        param($Package)
+        $script:mockCalls+=@($Package)
+        if($Package -eq 'Spotify.Spotify'){$script:mockSpotifyReady=$true}
+        elseif($Package -eq 'Spicetify.Spicetify'){$script:mockSpicetifyReady=$true}
+        return 0
+    }
+    if((Install-AfterdarkSpotifyDesktop) -ne 'fixture-spotify.exe'){throw 'Missing Spotify installation was not detected'}
+    if((Install-AfterdarkSpicetify) -ne 'fixture-spicetify.exe'){throw 'Missing Spicetify installation was not detected'}
+    if(($script:mockCalls -join ',') -cne 'Spotify.Spotify,Spicetify.Spicetify'){throw 'Unexpected installation flow'}
+    $script:mockSpotifyReady=$false
+    function Invoke-AfterdarkWingetInstall { param($Package);return 5 }
+    $failed=$false
+    try{[void](Install-AfterdarkSpotifyDesktop)}catch{$failed=$true}
+    if(-not $failed){throw 'Failed official Spotify setup should be reported'}
+}
+Write-Host 'WinGet vendor package validation, missing dependency installation, existing reuse, failure handling and launch fingerprint fixtures passed.' 
 Write-Host 'All native glass modes, wallpaper dimming, migration and relative resource paths validated.'
 
 # Exercise the actual native theme studio with packaged assets without opening Spotify.

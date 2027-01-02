@@ -296,11 +296,12 @@ $performanceToggle.Add_CheckedChanged({$script:state.performanceMode=$performanc
 $help.Add_Click({Start-Process 'https://spicetify.app/docs/getting-started'})
 $apply.Add_Click({
     try{
-        if(-not (Find-AfterdarkSpotify)){throw 'Native themes require Spotify from spotify.com, not the Microsoft Store version. Open Spotify and sign in first.'}
-        $warning='Spicetify is an unofficial visual customisation tool. Applying may restart Spotify. Both Afterdark editions share one installed Spotify. Your chosen wallpaper stays in local theme resources. Successful setup enables automatic reapplication when you open Afterdark. Apply now?'
-        if(-not (Find-AfterdarkSpicetify)){$warning+=' Spicetify will be installed using Windows Package Manager. Accept its prompts.'}
-        if([System.Windows.Forms.MessageBox]::Show($warning,$edition.Name,'YesNo','Question') -ne 'Yes'){return}
-        if(-not (Find-AfterdarkSpicetify)){$status.Text='Installing Spicetify. Follow the WinGet window.';$form.Refresh();[void](Install-AfterdarkSpicetify)}
+        if(-not (Request-AfterdarkDependencies $PSScriptRoot -AlwaysConfirm)){return}
+        if(-not (Test-Path -LiteralPath (Join-Path $env:APPDATA 'Spotify\prefs') -PathType Leaf)){
+            Open-AfterdarkSpotify
+            Show-Error 'Spotify is installed. Sign in normally and wait about a minute before applying a theme.'
+            return
+        }
         $form.UseWaitCursor=$true;$apply.Enabled=$false;$status.Text='Applying cosmetic theme...';$form.Refresh()
         Save-State
         [void](Set-AfterdarkSpotifyTheme $PSScriptRoot $script:state $catalog)
@@ -316,6 +317,8 @@ $restore.Add_Click({
         [void](Invoke-AfterdarkSpicetify $cli @('restore'))
         $receipt=Get-AfterdarkThemeReceiptPath $PSScriptRoot
         if(Test-Path -LiteralPath $receipt){Remove-Item -LiteralPath $receipt -Force}
+        $consentPath=Get-AfterdarkProvisionConsentPath $PSScriptRoot
+        if(Test-Path -LiteralPath $consentPath){Remove-Item -LiteralPath $consentPath -Force}
         $status.Text='Original Spotify restored. Reopen Spotify if needed.'
     }catch{Show-Error $_.Exception.Message}
 })
@@ -339,7 +342,7 @@ $export.Add_Click({
     }catch{Show-Error $_.Exception.Message}finally{$dialog.Dispose()}
 })
 Refresh-WallpaperPreview;Refresh-Themes;Sync-Icon;Sync-Backdrop
-$status.Text=if(Find-AfterdarkSpicetify){'Spicetify available. Choose a palette and apply.'}else{'Click Apply theme & open Spotify to install theme support automatically.'}
+$status.Text=if(Find-AfterdarkSpicetify){'Spicetify available. Choose a palette and apply.'}else{'Click Apply to set up official Spotify and theme support automatically.'}
 try{
     if($SelfTest){if($list.Items.Count -ne 250 -or $iconPicker.Items.Count -ne 250 -or $glassPicker.Items.Count -ne 4 -or $backdropPicker.Items.Count -ne 2){throw 'Studio catalog or glass controls failed.'};Write-Host 'Native studio UI loaded 250 themes and icons.'}
     else{[void]$form.ShowDialog();Save-State}

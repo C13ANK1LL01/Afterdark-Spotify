@@ -29,6 +29,16 @@ try {
         }
         try { & (Join-Path $root 'UpdateTask.ps1') -Mode Enable } catch { Write-Warning "Automatic update task registration failed: $_" }
     }
+    if(-not $AutoUpdate){
+        $deps=Get-AfterdarkDependencyState
+        if(-not $deps.Spotify -or -not $deps.Spicetify){
+            try {[void](Request-AfterdarkDependencies $root)}
+            catch {
+                Add-Type -AssemblyName System.Windows.Forms
+                [void][System.Windows.Forms.MessageBox]::Show(("Afterdark installed successfully, but dependency setup needs attention: "+$_.Exception.Message+"`r`nOpen Afterdark from the Start menu to retry."),'Afterdark setup','OK','Warning')
+            }
+        }
+    }
     exit 0
 } catch {
     if(-not $AutoUpdate){Add-Type -AssemblyName System.Windows.Forms;[void][System.Windows.Forms.MessageBox]::Show($_.Exception.Message,'Afterdark setup')}

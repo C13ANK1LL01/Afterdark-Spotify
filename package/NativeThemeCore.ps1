@@ -46,24 +46,69 @@ function Find-AfterdarkSpicetify {
     return $null
 }
 function Get-AfterdarkWingetInstallArguments {
-    # Exact official package, user scope and Microsoft's package hash checking.
-    return @('install','--id','Spicetify.Spicetify','--exact','--source','winget','--scope','user')
+    param([ValidateSet('Spotify.Spotify','Spicetify.Spicetify')][string]$Package='Spicetify.Spicetify')
+    # The Spotify.Spotify winget manifest uses the official Spotify CDN desktop
+    # installer and SHA-256 verification. No Microsoft Store package or copy.
+    return @('install','--id',$Package,'--exact','--source','winget','--scope','user')
+}
+function Find-AfterdarkWinget {
+    $winget=Get-Command 'winget.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if($winget){return $winget.Source}
+    if($env:LOCALAPPDATA){
+        $alias=Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\winget.exe'
+        if(Test-Path -LiteralPath $alias -PathType Leaf){return $alias}
+    }
+    return $null
+}
+function Invoke-AfterdarkWingetInstall {
+    param([ValidateSet('Spotify.Spotify','Spicetify.Spicetify')][string]$Package)
+    # Called only following interactive consent. WinGet presents its own
+    # agreements and chooses and verifies the actual publisher installer.
+    $winget=Find-AfterdarkWinget
+    if(-not $winget){throw 'Windows Package Manager (App Installer) is unavailable. Install or update App Installer from Microsoft Store, then retry.'}
+    $arguments=Get-AfterdarkWingetInstallArguments $Package
+    $process=Start-Process -FilePath $winget -ArgumentList $arguments -Wait -PassThru -ErrorAction Stop
+    return $process.ExitCode
+}
+function Install-AfterdarkSpotifyDesktop {
+    # Never reinstall or upgrade an existing website-installed client.
+    $existing=Find-AfterdarkSpotify
+    if($existing){return $existing}
+    $exitCode=Invoke-AfterdarkWingetInstall 'Spotify.Spotify'
+    $spotify=Find-AfterdarkSpotify
+    if(-not $spotify){throw "Official Spotify desktop installation did not complete (WinGet exit $exitCode). If Microsoft Store Spotify is installed, use the Spotify website version; existing installations are not removed automatically."}
+    return $spotify
 }
 function Install-AfterdarkSpicetify {
-    # Only called following explicit interactive consent, never by the background updater.
     $existing=Find-AfterdarkSpicetify
     if($existing){return $existing}
-    $winget=Get-Command 'winget.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if(-not $winget -and $env:LOCALAPPDATA){
-        $alias=Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\winget.exe'
-        if(Test-Path -LiteralPath $alias -PathType Leaf){$winget=[pscustomobject]@{Source=$alias}}
-    }
-    if(-not $winget){throw 'Windows Package Manager (App Installer) is unavailable. Install or update App Installer from Microsoft Store, then retry.'}
-    # Visible WinGet console retains its own package/source agreement prompts.
-    $process=Start-Process -FilePath $winget.Source -ArgumentList (Get-AfterdarkWingetInstallArguments) -Wait -PassThru -ErrorAction Stop
+    $exitCode=Invoke-AfterdarkWingetInstall 'Spicetify.Spicetify'
     $cli=Find-AfterdarkSpicetify
-    if(-not $cli){throw "Spicetify installation did not complete (WinGet exit $($process.ExitCode)). Accept the WinGet prompts and try again, or open the official setup guide."}
+    if(-not $cli){throw "Spicetify installation did not complete (WinGet exit $exitCode). Accept the WinGet prompts and try again, or open the official setup guide."}
     return $cli
+}
+function Get-AfterdarkDependencyState {
+    return [pscustomobject]@{Spotify=(Find-AfterdarkSpotify);Spicetify=(Find-AfterdarkSpicetify)}
+}
+function Get-AfterdarkProvisionConsentPath {
+    param([string]$InstallDir)
+    return (Join-Path $InstallDir 'native-setup-consent.txt')
+}
+function Request-AfterdarkDependencies {
+    param([string]$InstallDir,[switch]$AlwaysConfirm)
+    Add-Type -AssemblyName System.Windows.Forms
+    $e=Get-AfterdarkEdition $InstallDir
+    $deps=Get-AfterdarkDependencyState
+    if($deps.Spotify -and $deps.Spicetify -and -not $AlwaysConfirm){return $true}
+    $message='Enable Afterdark native themes using the official desktop Spotify client and the optional Spicetify visual customisation tool?'
+    if(-not $deps.Spotify){$message+="`r`n- Install the official Spotify website client using Windows Package Manager. Existing Microsoft Store apps will not be removed."}
+    if(-not $deps.Spicetify){$message+="`r`n- Install Spicetify using Windows Package Manager."}
+    $message+="`r`n`r`nAccept any WinGet prompts. Spotify may restart when the theme is applied. Both Afterdark editions share one Spotify installation. No music, credentials or subscription settings are changed. Continue?"
+    if([System.Windows.Forms.MessageBox]::Show($message,$e.Name,'YesNo','Question') -ne 'Yes'){return $false}
+    [void](Install-AfterdarkSpotifyDesktop)
+    [void](Install-AfterdarkSpicetify)
+    Set-Content -LiteralPath (Get-AfterdarkProvisionConsentPath $InstallDir) -Value 'yes' -Encoding ASCII
+    return $true
 }
 function Get-AfterdarkThemeReceiptPath {
     param([string]$InstallDir)
@@ -98,6 +143,8 @@ function Save-AfterdarkThemeReceipt {
     $spotify=Find-AfterdarkSpotify
     if(-not $spotify){throw 'Compatible Spotify installation not found.'}
     @{fingerprint=(Get-AfterdarkThemeFingerprint $InstallDir $spotify)} | ConvertTo-Json -Compress | Set-Content -LiteralPath (Get-AfterdarkThemeReceiptPath $InstallDir) -Encoding ASCII
+    $consent=Get-AfterdarkProvisionConsentPath $InstallDir
+    if(Test-Path -LiteralPath $consent){Remove-Item -LiteralPath $consent -Force}
 }
 function Test-AfterdarkColor {
     param([string]$Value)
