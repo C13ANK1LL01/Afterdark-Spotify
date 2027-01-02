@@ -133,3 +133,16 @@ if((Get-AfterdarkCliSummary $trace) -ne 'error Access is denied'){throw 'CLI pro
     try{Invoke-AfterdarkThemeApply 'incomplete'}catch{$blocked=$true}
     if(-not $blocked){throw 'Retried incomplete backup'}
 }
+
+& {
+    $script:repairCalls=@()
+    function Invoke-AfterdarkSpicetify($Cli,$Arguments){
+        $script:repairCalls+=($Arguments -join ' ')
+        return 'ok'
+    }
+    [void](Invoke-AfterdarkSpotifyRepair 'fixture-cli')
+    if(($script:repairCalls -join '|') -cne 'restore|backup|apply'){
+        throw ('Recovery must run restore, backup and apply separately: '+($script:repairCalls -join '|'))
+    }
+}
+Write-Host 'Blank-window recovery command sequence passed.'
