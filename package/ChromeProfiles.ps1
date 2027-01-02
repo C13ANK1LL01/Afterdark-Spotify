@@ -77,10 +77,11 @@ function Set-AfterdarkChromeProfile {
     New-Item -ItemType Directory -Path $start -Force | Out-Null
     if (-not $IconId) { $IconId='221'; if(Test-Path -LiteralPath (Join-Path $InstallDir 'shortcut-icon.txt')){$IconId=(Get-Content -LiteralPath (Join-Path $InstallDir 'shortcut-icon.txt') -Raw).Trim()} }
     if ($IconId -notmatch '^\d{3}$' -or [int]$IconId -lt 1 -or [int]$IconId -gt 250) { $IconId='221' }
-    $icon=Join-Path $InstallDir "extension\icons\$IconId.ico"
+    $icon=Join-Path $InstallDir "extension\icons\realistic-v1\$IconId.ico"
     $menu=$shell.CreateShortcut((Join-Path $start 'Afterdark Spotify - Web Player.lnk'))
     $menu.TargetPath=$Chrome
     $menu.Arguments=Get-AfterdarkChromeArguments -Profile $Profile -Destination Spotify
     $menu.WorkingDirectory=$InstallDir;$menu.IconLocation="$icon,0";$menu.Description='Optional official Spotify web player with Afterdark web themes';$menu.Save()
     @{profileDirectory=$Profile} | ConvertTo-Json -Compress | Set-Content -LiteralPath (Join-Path $InstallDir 'chrome-profile.json') -Encoding UTF8
 }
+

@@ -271,7 +271,7 @@ function Set-AfterdarkNativeShortcuts {
     param([string]$InstallDir,[string]$IconId)
     $e=Get-AfterdarkEdition $InstallDir
     $IconId=Get-AfterdarkIconId $InstallDir $IconId
-    $icon=Join-Path $InstallDir "extension\icons\$IconId.ico"
+    $icon=Join-Path $InstallDir "extension\icons\realistic-v1\$IconId.ico"
     if(-not (Test-Path -LiteralPath $icon -PathType Leaf)){throw 'Missing shortcut icon.'}
     $ps=Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $shell=New-Object -ComObject WScript.Shell
@@ -574,4 +574,5 @@ function ConvertTo-AfterdarkGlassCss {
     if(-not $Template.Contains('/*__AFTERDARK_GLASS_VARS__*/')){throw 'Glass CSS template is missing its variables marker.'}
     return $Template.Replace('/*__AFTERDARK_GLASS_VARS__*/',$cssVars)
 }
+
 

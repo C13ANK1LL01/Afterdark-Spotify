@@ -12,7 +12,7 @@ try{
     $catalog=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'icon-index.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $item=$catalog | Where-Object {$_.id -ceq $id} | Select-Object -First 1
     if(-not $item){throw 'The selected icon is not installed.'}
-    $iconFile=Join-Path $PSScriptRoot ('extension\icons\'+$id+'.ico')
+    $iconFile=Join-Path $PSScriptRoot ('extension\icons\realistic-v1\'+$id+'.ico')
     if(-not (Test-Path -LiteralPath $iconFile -PathType Leaf)){throw 'The selected icon file is missing.'}
     $title='Afterdark Spotify - Change app shortcut icon'
     $message="Use the $($item.name) icon ($id) for your Afterdark desktop and Start menu shortcuts?"+[Environment]::NewLine+[Environment]::NewLine+'The official Spotify executable and running process icon are unchanged.'
@@ -25,3 +25,4 @@ try{
     [void][System.Windows.Forms.MessageBox]::Show($_.Exception.Message,'Afterdark icon selection','OK','Error')
     exit 1
 }
+

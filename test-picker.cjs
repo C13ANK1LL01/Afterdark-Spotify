@@ -69,8 +69,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await host.locator('#icons-tab').click();assert.equal(await list.count(),36);
  assert.equal(await host.locator('main img').count(),36);
  const firstPreview=host.locator('main img').first();
- assert.match(await firstPreview.getAttribute('src'),/^data:image\/png;base64,/);
- await p.waitForFunction(()=>{const im=document.querySelector('#afterdark-picker').shadowRoot.querySelector('main img');return im.complete&&im.naturalWidth===40&&im.naturalHeight===40});
+ assert.match(await firstPreview.getAttribute('src'),/^data:image\/webp;base64,/);
+ await p.waitForFunction(()=>{const im=document.querySelector('#afterdark-picker').shadowRoot.querySelector('main img');return im.complete&&im.naturalWidth===56&&im.naturalHeight===56});
  let iconIds=[];
  for(;;){
    const ids=await list.evaluateAll(nodes=>nodes.map(n=>n.dataset.id));
@@ -109,3 +109,4 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  console.log('Picker: 250 unique themes, 36 preview limit, no closed-menu previews, full surface colors, contrast, persistence, performance, wallpaper and independent 250-icon browsing passed.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
+
