@@ -254,6 +254,12 @@ function Invoke-AfterdarkThemeApply([string]$Cli){
         return (Invoke-AfterdarkSpicetify $Cli @('apply'))
     }
 }
+function Invoke-AfterdarkSpotifyRepair([string]$Cli){
+    # Run each documented Spicetify command separately; arguments are not a command chain.
+    [void](Invoke-AfterdarkSpicetify $Cli @('restore'))
+    [void](Invoke-AfterdarkSpicetify $Cli @('backup'))
+    return (Invoke-AfterdarkSpicetify $Cli @('apply'))
+}
 function Invoke-AfterdarkSpicetify {
     param([string]$Cli,[string[]]$Arguments)
     if (-not $Cli -or -not (Test-Path -LiteralPath $Cli -PathType Leaf)) { throw 'Spicetify CLI is not installed.' }
@@ -316,7 +322,7 @@ function Set-AfterdarkSpotifyTheme {
     [void](Invoke-AfterdarkSpicetify $cli $configArgs)
     # Documented command: backup when needed, apply theme, launch Spotify.
     if($repair){
-        $result=Invoke-AfterdarkSpicetify $cli @('restore','backup','apply')
+        $result=Invoke-AfterdarkSpotifyRepair $cli
     }else{
         $result=Invoke-AfterdarkThemeApply $cli
     }
