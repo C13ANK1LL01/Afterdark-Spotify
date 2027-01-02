@@ -11,8 +11,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
      if(window.fail)throw Error('Blocked');
      if(opts.headers['X-Afterdark-Token']!=='a'.repeat(64)||opts.credentials!=='omit')throw Error('Missing authorization');
      if(url===('http://127.0.0.1:'+(edition==='Gaming'?47652:47651)+'/status'))return new Response(JSON.stringify({ok:true,id:window.selected,version}));
-     if(opts.method!=='POST'||!url.endsWith('/apply/250'))throw Error('Wrong action');
-     window.applied.push(url);window.selected='250';return new Response(JSON.stringify({ok:true,id:'250',version,windowIcon:true,spotifyShortcuts:2}));
+     if(opts.method!=='POST'||!url.endsWith('/apply/'+(window.applied.length?'221':'250')))throw Error('Wrong action');
+     window.applied.push(url);window.selected=url.split('/').pop();return new Response(JSON.stringify({ok:true,id:window.selected,version,windowIcon:true,spotifyShortcuts:2}));
    };
  },{version,edition});
  await p.addScriptTag({content:fs.readFileSync('dist/desktop-package/native-picker.js','utf8').replace('__AD_BRIDGE_TOKEN__',token).replace('__AD_ICON_ID__','221')});
@@ -32,7 +32,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(await host.locator('#icon-manual,#copy-icon-link,#apply-icon[href]').count(),0);assert(await host.locator('#apply-icon').isEnabled());assert.equal(await p.evaluate(()=>window.applied.length),1);
  await p.evaluate(()=>window.fail=false);await host.locator('#apply-icon').click();
  await host.locator('#icon-help').filter({hasText:'Applied'}).waitFor();
- assert.equal(await p.evaluate(()=>window.applied.length),2);assert.equal(browser.contexts()[0].pages().length,1);
+ assert.equal(await p.evaluate(()=>window.selected),'221');assert.equal(await p.evaluate(()=>window.applied.length),2);assert.equal(browser.contexts()[0].pages().length,1);
  console.log('Icon picker shows artwork, authenticates Apply, verifies selected ID and reports blocked requests.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
