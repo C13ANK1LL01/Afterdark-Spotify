@@ -1,4 +1,4 @@
-# Afterdark Spotify Desktop v5.6.9 — Native Glass Edition
+# Afterdark Spotify Desktop v5.7.0 — Native Glass Edition
 
 The main Afterdark shortcut opens the **installed official Windows Spotify client**, not a browser or a playback remote. Log in with your regular Spotify account. Spotify itself provides the complete desktop experience, including offline downloads and lossless audio when supported by your account, region, device and Spotify version. Afterdark does not implement downloads, access audio, read credentials, alter subscriptions or bypass DRM.
 
@@ -22,3 +22,5 @@ Open Afterdark after updating and allow Spotify to restart. Click Themes above t
 
 
 Version 5.6.9: 250 individually illustrated realistic icon designs replace the old recolored template. Themes, edition and icon IDs are preserved. Icon art is packaged locally; previews are lazily decoded in 36-item pages. The new shortcut artwork uses a versioned Windows icon path. Old pinned shortcuts may need repinning; Spotify’s running process icon is unchanged.
+
+Version 5.7.0: The icon apply handler brings the Windows confirmation to the foreground, refreshes Explorer after shortcut changes and updates only exact matching Afterdark pinned shortcut links. The in-app Apply link remains subject to Spotify external-protocol restrictions; Copy apply link provides an exact Win+R fallback without retyping the ID or running a background bridge.

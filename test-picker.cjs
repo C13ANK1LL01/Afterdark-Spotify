@@ -84,6 +84,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const edition=fs.readFileSync('dist/desktop-package/edition.txt','utf8').trim();
  assert.equal(await host.locator('#apply-icon').getAttribute('href'),'afterdark-spotify-icon://select/'+edition+'/250');
  assert.equal(await host.locator('#apply-icon').getAttribute('target'),'_blank');
+ await host.locator('#copy-icon-link').click();
+ assert(await host.locator('#icon-manual').isVisible());
+ assert.equal(await host.locator('#icon-manual').inputValue(),'afterdark-spotify-icon://select/'+edition+'/250');
+ assert.match(await host.locator('#icon-help').innerText(),/Win \+ R/);
  assert.equal(await rootVal('--ad-base'),baseBeforeIcons,'Icon choice must not change the theme');
  await host.locator('#close').click();await host.locator('main img').first().waitFor({state:'detached'});
  assert.equal(await host.locator('main img').count(),0);

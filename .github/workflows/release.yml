@@ -100,11 +100,25 @@ jobs:
           if(!(Test-Path -LiteralPath $updateShortcut)){throw 'Missing update settings shortcut'}
           . (Join-Path $root 'NativeThemeCore.ps1')
           $originalIcon=Get-AfterdarkIconId $root
+          $pins=Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'
+          New-Item -ItemType Directory -Path $pins -Force | Out-Null
+          $ownedPin=Join-Path $pins 'Afterdark CI owned pin.lnk'
+          $unrelatedPin=Join-Path $pins 'Afterdark CI unrelated pin.lnk'
+          Copy-Item -LiteralPath $shortcut -Destination $ownedPin
+          $other=$shell.CreateShortcut($unrelatedPin)
+          $other.TargetPath=Join-Path $env:WINDIR 'notepad.exe'
+          $other.IconLocation="$(Join-Path $env:WINDIR 'notepad.exe'),0";$other.Save()
+          $originalOtherIcon=$shell.CreateShortcut($unrelatedPin).IconLocation
           try{
             Set-AfterdarkNativeShortcuts $root '250'
+            if($shell.CreateShortcut($ownedPin).IconLocation -notmatch 'realistic-v1[\\/]250\.ico'){throw 'Owned pinned icon was not updated'}
+            if($shell.CreateShortcut($unrelatedPin).IconLocation -cne $originalOtherIcon){throw 'Unrelated pinned shortcut was modified'}
             if($shell.CreateShortcut($shortcut).IconLocation -notmatch 'realistic-v1[\\/]250\.ico'){throw 'Shortcut icon was not updated'}
             if((Get-AfterdarkIconId $root) -cne '250'){throw 'Shortcut icon selection was not persisted'}
-          }finally{Set-AfterdarkNativeShortcuts $root $originalIcon}
+          }finally{
+            Remove-Item -LiteralPath $ownedPin,$unrelatedPin -Force -ErrorAction SilentlyContinue
+            Set-AfterdarkNativeShortcuts $root $originalIcon
+          }
           & (Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe') -NoLogo -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $root 'Native-Themes.ps1') -SelfTest
           if($LASTEXITCODE -ne 0){throw 'Installed theme studio failed'}
       - name: Publish releases

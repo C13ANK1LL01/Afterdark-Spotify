@@ -267,6 +267,24 @@ function Get-AfterdarkIconLinkSelection {
     if([int]$id -lt 1 -or [int]$id -gt 250){return $null}
     return $id
 }
+function Update-AfterdarkShellIcon {
+    param([string]$Path)
+    # Notify Explorer of the changed owned .lnk. No icon cache deletion, no
+    # Explorer restart, and no modification to the Spotify executable.
+    try{
+        if(-not ('Afterdark.ShellNotify' -as [type])){
+            Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+namespace Afterdark { public static class ShellNotify {
+    [DllImport("shell32.dll", CharSet=CharSet.Unicode)]
+    public static extern void SHChangeNotify(uint eventId,uint flags,string path,IntPtr unused);
+}}
+"@
+        }
+        [Afterdark.ShellNotify]::SHChangeNotify(0x2000,0x2005,$Path,[IntPtr]::Zero)
+    }catch{Write-Verbose ('Explorer icon refresh could not be sent: '+$_.Exception.Message)}
+}
 function Set-AfterdarkNativeShortcuts {
     param([string]$InstallDir,[string]$IconId)
     $e=Get-AfterdarkEdition $InstallDir
@@ -274,6 +292,8 @@ function Set-AfterdarkNativeShortcuts {
     $icon=Join-Path $InstallDir "extension\icons\realistic-v1\$IconId.ico"
     if(-not (Test-Path -LiteralPath $icon -PathType Leaf)){throw 'Missing shortcut icon.'}
     $ps=Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $launchArgs='-NoLogo -NoProfile -WindowStyle Hidden -STA -ExecutionPolicy Bypass -File "'+(Join-Path $InstallDir 'Launch-Native.ps1')+'"'
+    $studioArgs='-NoLogo -NoProfile -WindowStyle Hidden -STA -ExecutionPolicy Bypass -File "'+(Join-Path $InstallDir 'Native-Themes.ps1')+'"'
     $shell=New-Object -ComObject WScript.Shell
     $programs=Join-Path ([Environment]::GetFolderPath('Programs')) 'Afterdark'
     New-Item -ItemType Directory -Path $programs -Force | Out-Null
@@ -282,17 +302,31 @@ function Set-AfterdarkNativeShortcuts {
     if($desktop -and (Test-Path -LiteralPath $desktop -PathType Container)){$paths+=Join-Path $desktop ($e.Name+' Native.lnk')}
     foreach($path in $paths){
         $lnk=$shell.CreateShortcut($path)
-        $lnk.TargetPath=$ps
-        $lnk.Arguments='-NoLogo -NoProfile -WindowStyle Hidden -STA -ExecutionPolicy Bypass -File "'+(Join-Path $InstallDir 'Launch-Native.ps1')+'"'
+        $lnk.TargetPath=$ps;$lnk.Arguments=$launchArgs
         $lnk.WorkingDirectory=$InstallDir;$lnk.IconLocation="$icon,0";$lnk.Description='Open the installed official Spotify client';$lnk.Save()
+        Update-AfterdarkShellIcon $path
     }
     $studioPaths=@((Join-Path $programs ($e.Name+' - Theme Studio.lnk')))
     if($desktop -and (Test-Path -LiteralPath $desktop -PathType Container)){$studioPaths+=Join-Path $desktop ($e.Name+' - Theme Studio.lnk')}
     foreach($studioPath in $studioPaths){
-    $lnk=$shell.CreateShortcut($studioPath)
-    $lnk.TargetPath=$ps
-    $lnk.Arguments='-NoLogo -NoProfile -WindowStyle Hidden -STA -ExecutionPolicy Bypass -File "'+(Join-Path $InstallDir 'Native-Themes.ps1')+'"'
-    $lnk.WorkingDirectory=$InstallDir;$lnk.IconLocation="$icon,0";$lnk.Description='Choose Afterdark native Spotify themes';$lnk.Save()
+        $lnk=$shell.CreateShortcut($studioPath)
+        $lnk.TargetPath=$ps;$lnk.Arguments=$studioArgs
+        $lnk.WorkingDirectory=$InstallDir;$lnk.IconLocation="$icon,0";$lnk.Description='Choose Afterdark native Spotify themes';$lnk.Save()
+        Update-AfterdarkShellIcon $studioPath
+    }
+    # Only update existing pinned shortcuts that exactly target this edition's
+    # generated launch or studio command. Never touch unrelated pinned links.
+    $pinned=Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'
+    if(Test-Path -LiteralPath $pinned -PathType Container){
+        foreach($entry in Get-ChildItem -LiteralPath $pinned -Filter '*.lnk' -File -ErrorAction SilentlyContinue){
+            try{
+                $lnk=$shell.CreateShortcut($entry.FullName)
+                if($lnk.TargetPath -ieq $ps -and ($lnk.Arguments -ieq $launchArgs -or $lnk.Arguments -ieq $studioArgs)){
+                    $lnk.IconLocation="$icon,0";$lnk.Save()
+                    Update-AfterdarkShellIcon $entry.FullName
+                }
+            }catch{Write-Verbose ('Could not update a matching pinned shortcut: '+$_.Exception.Message)}
+        }
     }
     Set-Content -LiteralPath (Join-Path $InstallDir 'shortcut-icon.txt') -Value $IconId -Encoding ASCII
 }
