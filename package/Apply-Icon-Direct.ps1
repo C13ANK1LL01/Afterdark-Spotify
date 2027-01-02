@@ -1,7 +1,7 @@
-param([Parameter(Mandatory=$true)][ValidatePattern('^[0-9]{3}$')][string]$IconId)
+param([Parameter(Mandatory=$true)][ValidatePattern('\A(?:[0-9]{3}|ico[a-f0-9]{64})\z')][string]$IconId)
 $ErrorActionPreference='Stop'
 try{
-    if([int]$IconId -lt 1 -or [int]$IconId -gt 250){throw 'Invalid icon ID.'}
+    if($IconId -cnotmatch '\Aico[a-f0-9]{64}\z' -and ([int]$IconId -lt 1 -or [int]$IconId -gt 250)){throw 'Invalid icon ID.'}
     . (Join-Path $PSScriptRoot 'NativeThemeCore.ps1')
     Set-AfterdarkNativeShortcuts $PSScriptRoot $IconId
     $changed=Set-AfterdarkSpotifyShortcutIcons $PSScriptRoot $IconId

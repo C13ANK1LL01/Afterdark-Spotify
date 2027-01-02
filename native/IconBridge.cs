@@ -23,6 +23,7 @@ internal static class IconBridge {
         return "221";
     }
     static bool ValidId(string id) {
+        if(Regex.IsMatch(id??"", @"\Aico[a-f0-9]{64}\z"))return File.Exists(Path.Combine(root,"ImportedIcons",id+".ico"));
         int x; return Regex.IsMatch(id ?? "", @"\A[0-9]{3}\z") && Int32.TryParse(id,out x) && x>=1 && x<=250;
     }
     static bool EqualToken(string value) {
@@ -62,7 +63,7 @@ internal static class IconBridge {
         } catch(IOException){} catch(UnauthorizedAccessException){}
     }
     static bool ApplyWindowIcon(string id) {
-        string path=Path.Combine(root,"extension","icons","scene-logo-v3",id+".ico");
+        string path=id.StartsWith("ico")?Path.Combine(root,"ImportedIcons",id+".ico"):Path.Combine(root,"extension","icons","scene-logo-v3",id+".ico");
         IntPtr[] pair;
         if(!icons.TryGetValue(id,out pair)){
         var large=LoadImage(IntPtr.Zero,path,1,32,32,0x10);var tiny=LoadImage(IntPtr.Zero,path,1,16,16,0x10);
@@ -109,9 +110,32 @@ internal static class IconBridge {
                 if(host!=("127.0.0.1:"+port)||origin==null||!Origins.Contains(origin)){Reply(s,403,null,"{}");return;}
                 string method=request[0],path=request[1];
                 bool status=path=="/status",apply=path.StartsWith("/apply/",StringComparison.Ordinal) && ValidId(path.Substring(7));
-                if(!status&&!apply){Reply(s,404,origin,"{}");return;}
+                if(!status&&!apply&&path!="/import"){Reply(s,404,origin,"{}");return;}
                 if(method=="OPTIONS"){Reply(s,204,origin,"");return;}
                 if(!EqualToken(secret)){Reply(s,403,origin,"{}");return;}
+                if(path=="/import"&&method=="POST"){
+                    string id="";
+                    using(var dlg=new System.Windows.Forms.OpenFileDialog()){
+                        dlg.Filter="Windows icon (*.ico)|*.ico";dlg.RestoreDirectory=true;
+                        if(dlg.ShowDialog()==System.Windows.Forms.DialogResult.OK){
+                            var info=new FileInfo(dlg.FileName);
+                            if(!info.Extension.Equals(".ico",StringComparison.OrdinalIgnoreCase)||info.Length>2097152||info.Length<22){Reply(s,400,origin,"{}");return;}
+                            byte[] bytes=File.ReadAllBytes(info.FullName);
+                            if(bytes.Length>2097152||BitConverter.ToUInt32(bytes,0)!=65536){Reply(s,400,origin,"{}");return;}
+                            using(var input=new MemoryStream(bytes))
+                            using(var ico=new System.Drawing.Icon(input))
+                            using(var bitmap=ico.ToBitmap()){
+                                if(bitmap.Width<1)return;
+                            }
+                            using(var sha=System.Security.Cryptography.SHA256.Create())
+                                id="ico"+BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
+                            var dir=Directory.CreateDirectory(Path.Combine(root,"ImportedIcons"));
+                            string outPath=Path.Combine(dir.FullName,id+".ico");
+                            if(!File.Exists(outPath))File.WriteAllBytes(outPath,bytes);
+                        }
+                    }
+                    Reply(s,200,origin,"{\"ok\":true,\"version\":\""+version+"\",\"id\":\""+id+"\"}");return;
+                }
                 if(status&&method=="GET"){
                     Reply(s,200,origin,"{\"ok\":true,\"version\":\""+version+"\",\"edition\":\""+edition+"\",\"id\":\""+Selected()+"\"}");return;
                 }

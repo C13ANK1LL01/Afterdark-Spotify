@@ -23,9 +23,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const image=host.locator('main img');await p.waitForFunction(()=>{const im=document.querySelector('#afterdark-picker').shadowRoot.querySelector('main img');return im&&im.complete&&im.naturalWidth===56});
  await host.locator('#apply-icon').click();
  await host.locator('#icon-help').filter({hasText:'Applied'}).waitFor();
- assert.match(await host.locator('#icon-selection').textContent(),/applied/);
+ assert.match(await host.locator('#icon-selection').textContent(),/Current: .*Selected:/);
  assert.match(await host.locator('#icon-help').textContent(),/Updated 2 Spotify shortcut/);
  assert.equal(await p.evaluate(()=>window.selected),'250');assert.equal(await p.evaluate(()=>window.applied.length),1);
+ assert(await host.locator('#apply-icon').isDisabled());await host.locator('#icon-default').click();assert(await host.locator('#apply-icon').isEnabled());
  await p.evaluate(()=>window.fail=true);await host.locator('#apply-icon').click();
  await host.locator('#icon-help').filter({hasText:'could not confirm'}).waitFor();
  assert.equal(await host.locator('#icon-manual,#copy-icon-link,#apply-icon[href]').count(),0);assert(await host.locator('#apply-icon').isEnabled());assert.equal(await p.evaluate(()=>window.applied.length),1);

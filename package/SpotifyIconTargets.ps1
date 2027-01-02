@@ -60,8 +60,9 @@ function Initialize-AfterdarkShellIdentity([string]$InstallDir){
 }
 function Set-AfterdarkSpotifyShortcutIcons {
     param([string]$InstallDir,[string]$IconId)
-    if($IconId -notmatch '\A[0-9]{3}\z' -or [int]$IconId -notin (1..250)){throw 'Invalid Spotify icon.'}
+    if($IconId -cnotmatch '\Aico[a-f0-9]{64}\z' -and ($IconId -notmatch '\A[0-9]{3}\z' -or [int]$IconId -notin (1..250))){throw 'Invalid Spotify icon.'}
     $icon=Join-Path $InstallDir "extension\icons\scene-logo-v3\$IconId.ico"
+    if($IconId -cmatch '\Aico[a-f0-9]{64}\z'){$icon=Join-Path $InstallDir ('ImportedIcons\'+$IconId+'.ico')}
     if(!(Test-Path -LiteralPath $icon -PathType Leaf)){throw 'Missing Spotify icon file.'}
     $mutex=New-Object System.Threading.Mutex($false,'Local\Afterdark.SpotifyIconState')
     $locked=$false
@@ -150,7 +151,7 @@ function Restore-AfterdarkSpotifyShortcutIcons([string]$InstallDir){
             $current=@($candidates | Where-Object {$_.Path -ieq $entry.Path -and $_.Target -ieq $entry.Target -and $_.Arguments -ceq $entry.Arguments})
             if(!$current.Count){continue}
             $lnk=$shell.CreateShortcut($entry.Path)
-            if(!$lnk.IconLocation.StartsWith($expectedPrefix,[StringComparison]::OrdinalIgnoreCase)){
+            if(!$lnk.IconLocation.StartsWith(((Join-Path $InstallDir "ImportedIcons")+"\"),[StringComparison]::OrdinalIgnoreCase) -and !$lnk.IconLocation.StartsWith($expectedPrefix,[StringComparison]::OrdinalIgnoreCase)){
                 $remaining+=$entry;continue
             }
             $lnk.IconLocation=$entry.Icon;$lnk.Save()

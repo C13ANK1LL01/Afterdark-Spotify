@@ -1,6 +1,6 @@
 ((catalog,edition,revision,installedIcon,releaseVersion,bridgeToken)=>{
  'use strict';
- const PAGE_SIZE=36;
+ let PAGE_SIZE=36;
  function luminance(hex){
    const value=hex.slice(1);
    return [0,2,4].map(i=>parseInt(value.slice(i,i+2),16)/255)
@@ -55,13 +55,14 @@
      'nav{margin-top:10px;font-size:13px}footer{margin-top:12px;font-size:13px;flex-wrap:wrap}.mode-switch{display:flex;gap:6px;margin-top:12px}.mode-switch button{flex:1}.icon-preview{width:56px;height:56px;object-fit:contain;display:inline-block;vertical-align:middle;margin-right:8px}.settings-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%}.settings-row[hidden]{display:none}#apply-icon,#update-link{font-weight:700;text-decoration:none;color:var(--ad-panel-readable-accent);cursor:pointer}#icon-help{width:100%;font-size:12px;line-height:1.4}section[hidden],main[hidden],nav[hidden]{display:none}#update-settings{line-height:1.5;align-items:flex-start}#update-settings p{margin:0 0 6px;width:100%}label{display:flex;align-items:center;gap:6px}input[type=checkbox]{accent-color:var(--ad-accent);margin:0;width:16px;height:16px}'+
      ':host-context(.afterdark-reduce-effects) #toggle,:host-context(.afterdark-reduce-effects) dialog{box-shadow:none}'+
      '@media(max-width:440px){dialog{padding:12px}main{grid-template-columns:1fr}section{flex-wrap:wrap}select{max-width:100%}}'+
+     'dialog.icons{width:min(940px,89vw);background:#15161e;color:#fff}.icons main{grid-template-columns:repeat(5,minmax(0,1fr));height:min(49vh,540px);grid-auto-rows:minmax(86px,1fr);gap:6px}.icons main button{background:#242633;border:2px solid #444756;border-radius:2px;text-align:center;padding:4px;overflow-wrap:anywhere}.icons main button[aria-pressed=true]{border-color:#ffa05d;background:#2e303e}.icons .icon-preview{display:block;margin:0 auto 4px;width:clamp(42px,7vh,80px);height:clamp(42px,7vh,80px);border-radius:9px}.icons #icon-settings{display:grid;grid-template-columns:repeat(4,1fr)}.icons #icon-selection,.icons #icon-help{grid-column:1/-1;text-align:left;color:#dbdeea}.icons #icon-settings button,.icons nav button{background:#fafafa;color:#15161e;border-radius:2px;font-weight:500}.icons button:disabled{opacity:.48;cursor:default}.icons main button:hover{border-color:#ffaf78}@media(max-width:670px){.icons main{grid-template-columns:repeat(3,1fr)}.icons #icon-settings{grid-template-columns:repeat(2,1fr)}}'+
      '</style><button id="toggle" aria-label="Open Afterdark themes">◈ Themes</button>'+
      '<dialog aria-label="Afterdark themes and icons"><header><strong>Afterdark <small id="loaded-version"></small></strong><button id="close" aria-label="Close">✕</button></header>'+
      '<div class="mode-switch" role="group" aria-label="Customization"><button id="themes-tab" aria-pressed="true">Themes</button><button id="icons-tab" aria-pressed="false">App icons</button><button id="updates-tab" aria-pressed="false">Updates</button></div>'+
      '<section id="catalog-search"><input type="search" placeholder="Search all 250 themes" aria-label="Search themes"><select aria-label="Category"><option value="">All categories</option></select></section>'+
      '<main aria-label="Available themes"></main><nav id="catalog-pages" aria-label="Theme pages"><button id="prev" aria-label="Previous page">Previous</button><span id="count" aria-live="polite"></span><button id="next" aria-label="Next page">Next</button></nav>'+
      '<footer><div class="settings-row" id="theme-settings"><span id="active" aria-live="polite"></span><button id="reset">Reset to Studio</button><label title="Use solid surfaces instead of wallpaper, blur and animated effects"><input id="reduce" type="checkbox"> Performance mode</label></div>'+
-     '<div class="settings-row" id="icon-settings" hidden><span id="icon-selection" aria-live="polite"></span><button id="apply-icon" type="button">Apply icon</button><span id="icon-help" role="status"></span></div><div class="settings-row" id="update-settings" hidden><p id="update-version"></p><p>Afterdark can check automatically at sign-in and when you open the app. Verified updates install when safe, without restarting Spotify.</p><a id="update-link" target="_blank" rel="noopener noreferrer">Manage automatic updates</a><p>Check now, enable or disable automatic updates in the Windows update panel. If it does not open, use Start → Afterdark → Automatic updates.</p></div></footer></dialog>';
+     '<div class="settings-row" id="icon-settings" hidden><span id="icon-selection" aria-live="polite"></span><span id="icon-help" role="status"></span><button id="import-ico">Import ICO</button><button id="icon-default">Reset default</button><button id="apply-icon" type="button" disabled>Apply icon</button><button id="icon-close">Close</button></div><div class="settings-row" id="update-settings" hidden><p id="update-version"></p><p>Afterdark can check automatically at sign-in and when you open the app. Verified updates install when safe, without restarting Spotify.</p><a id="update-link" target="_blank" rel="noopener noreferrer">Manage automatic updates</a><p>Check now, enable or disable automatic updates in the Windows update panel. If it does not open, use Start → Afterdark → Automatic updates.</p></div></footer></dialog>';
    document.body.append(host);
    const q=s=>ui.querySelector(s), panel=q('dialog'),search=q('input[type=search]'),filter=q('select'),list=q('main');
    const key='afterdark.palette.'+edition;
@@ -70,7 +71,7 @@
    const bridgeReady=/^[a-f0-9]{64}$/.test(bridgeToken);
    async function bridge(path,method='GET'){
      if(!bridgeReady)throw new Error('Afterdark helper not initialized');
-     const response=await fetch(bridgeURL+path,{method,headers:{'X-Afterdark-Token':bridgeToken},cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(24000)});
+     const response=await fetch(bridgeURL+path,{method,headers:{'X-Afterdark-Token':bridgeToken},cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(path==='/import'?180000:24000)});
      if(!response.ok)throw new Error('Windows helper returned '+response.status);
      const data=await response.json();if(!data.ok||data.version!==releaseVersion)throw new Error('Helper version differs; reopen Afterdark');return data;
    }
@@ -79,7 +80,27 @@
    let reduced=validSave&&typeof saved.reduced==='boolean'?saved.reduced:studioReduced;
    const items=catalog;
    const byId=new Map(items.map(t=>[t.id,t]));
-   if(byId.has(installedIcon))candidateIcon=installedIcon;
+   const custom=id=>/^ico[a-f0-9]{64}$/.test(id||'');
+   const iconInfo=id=>custom(id)?{name:'Imported ICO '+id.slice(3,9),id}:byId.get(id);
+   if(iconInfo(installedIcon))candidateIcon=installedIcon;
+   confirmedIcon=candidateIcon;
+   let busy=false;
+   function controls(){
+     q('#apply-icon').disabled=busy||candidateIcon===confirmedIcon;
+     q('#import-ico').disabled=q('#icon-default').disabled=busy;
+   }
+   q('#icon-close').onclick=()=>panel.close();
+   q('#icon-default').onclick=()=>{++requestNumber;updateIcon(iconInfo('221'))};
+   q('#import-ico').onclick=async()=>{
+     ++requestNumber;busy=true;controls();
+     q('#icon-help').textContent='Choose a local .ico file in Windows.';
+     try{
+       const data=await bridge('/import','POST');
+       if(custom(data.id))updateIcon(iconInfo(data.id));
+       else q('#icon-help').textContent='Import cancelled.';
+     }catch{q('#icon-help').textContent='Could not import. Open Afterdark and choose a valid ICO up to 2 MB.'}
+     finally{busy=false;controls()}
+   };
    q('#update-version').textContent='Loaded theme version: '+releaseVersion;
    q('#loaded-version').textContent='v'+releaseVersion;
    q('#update-link').href='afterdark-spotify-update://manage/'+(edition==='Gaming'?'Gaming':'Full');
@@ -112,15 +133,16 @@
      for(const b of list.children)if(b.dataset.id)b.setAttribute('aria-pressed',b.dataset.id===active);
    }
    function updateIcon(t){
-     if(!t||!byId.has(t.id)||!/^[0-9]{3}$/.test(t.id)||Number(t.id)<1||Number(t.id)>250)return;
+     if(!t||!iconInfo(t.id))return;
      candidateIcon=t.id;
-     q('#icon-selection').textContent=t.name+' (ID '+t.id+')'+(confirmedIcon===t.id?' — applied':' — preview');
-     q('#icon-help').textContent='Select an icon and press Apply icon.';
+     q('#icon-selection').textContent='Current: '+iconInfo(confirmedIcon).name+'   |   Selected: '+t.name+(custom(t.id)?'':' (ID '+t.id+')');
+     q('#icon-help').textContent=confirmedIcon===candidateIcon?'Already applied.':'Press Apply icon to save this selection.';controls();
      for(const b of list.children)if(b.dataset.id&&mode==='icons')b.setAttribute('aria-pressed',b.dataset.id===candidateIcon);
    }
    function changeMode(next){
      mode=next;search.value='';filter.value='';
      const icons=next==='icons',updates=next==='updates';
+     panel.classList.toggle('icons',icons);PAGE_SIZE=icons?20:36;
      q('#themes-tab').setAttribute('aria-pressed',!icons&&!updates);q('#icons-tab').setAttribute('aria-pressed',icons);q('#updates-tab').setAttribute('aria-pressed',updates);
      q('#theme-settings').hidden=icons||updates;q('#icon-settings').hidden=!icons;q('#update-settings').hidden=!updates;
      q('#catalog-search').hidden=updates;q('#catalog-pages').hidden=updates;list.hidden=updates;
@@ -130,10 +152,10 @@
      list.setAttribute('aria-label',icons?'Available app icons':'Available themes');
      const generation=++requestNumber;
      if(icons){
-       updateIcon(byId.get(candidateIcon));
+       updateIcon(iconInfo(candidateIcon));
        if(bridgeReady)bridge('/status').then(data=>{
          if(generation!==requestNumber)return;
-         confirmedIcon=data.id;updateIcon(byId.get(candidateIcon));
+         if(!iconInfo(data.id))return;if(confirmedIcon===candidateIcon)candidateIcon=data.id;confirmedIcon=data.id;updateIcon(iconInfo(candidateIcon));
        }).catch(()=>{if(generation===requestNumber)q('#icon-help').textContent='Afterdark is unavailable. Press Apply icon to retry.'});
      }
      filterItems();
@@ -169,7 +191,7 @@
    list.addEventListener('click',e=>{
      const button=e.target.closest('button[data-id]');
      if(!button)return;
-     const t=byId.get(button.dataset.id);if(t){if(mode==='icons'){if(!q('#apply-icon').disabled)updateIcon(t)}else{apply(t);persist()}}
+     const t=byId.get(button.dataset.id);if(t){if(mode==='icons'){if(!busy){++requestNumber;updateIcon(t)}}else{apply(t);persist()}}
    });
    q('#prev').onclick=()=>{if(page>0){page--;render()}};
    q('#next').onclick=()=>{if((page+1)*PAGE_SIZE<matched.length){page++;render()}};
@@ -181,7 +203,7 @@
      e.stopPropagation();e.preventDefault();
      const id=candidateIcon, button=q('#apply-icon'), help=q('#icon-help');
      if(button.getAttribute('aria-busy')==='true')return;
-     ++requestNumber;button.disabled=true;button.setAttribute('aria-busy','true');help.textContent='Applying icon in Windows…';
+     ++requestNumber;busy=true;controls();button.disabled=true;button.setAttribute('aria-busy','true');help.textContent='Applying icon in Windows…';
      try{
        let data;
        for(let attempt=0;attempt<3;attempt++){
@@ -193,11 +215,11 @@
          }
        }
        if(data.id!==id)throw new Error('Windows did not confirm the selected icon');
-       confirmedIcon=id;updateIcon(byId.get(candidateIcon));
-       help.textContent='Applied '+byId.get(id).name+'. '+(data.spotifyShortcuts>0?'Updated '+data.spotifyShortcuts+' Spotify shortcut(s) and Afterdark.':'No existing Spotify shortcut found; Afterdark updated.')+(data.windowIcon?' Windows taskbar identity refreshed.':' Windows may cache the running taskbar icon.');
+       confirmedIcon=id;updateIcon(iconInfo(candidateIcon));
+       help.textContent='Applied '+iconInfo(id).name+'. '+(data.spotifyShortcuts>0?'Updated '+data.spotifyShortcuts+' Spotify shortcut(s) and Afterdark.':'No existing Spotify shortcut found; Afterdark updated.')+(data.windowIcon?' Windows taskbar identity refreshed.':' Windows may cache the running taskbar icon.');
      }catch{
        help.textContent='Afterdark could not confirm the change. Press Apply icon to retry.';
-     }finally{button.disabled=false;button.removeAttribute('aria-busy')}
+     }finally{busy=false;controls();button.removeAttribute('aria-busy')}
    });
    q('#updates-tab').onclick=()=>changeMode('updates');
    search.oninput=filter.onchange=filterItems;

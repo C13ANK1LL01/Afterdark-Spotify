@@ -286,6 +286,7 @@ function Get-AfterdarkIconId {
     if (-not $IconId -and (Test-Path -LiteralPath (Join-Path $InstallDir 'shortcut-icon.txt'))) {
         $IconId=(Get-Content -LiteralPath (Join-Path $InstallDir 'shortcut-icon.txt') -Raw).Trim()
     }
+    if($IconId -cmatch '\Aico[a-f0-9]{64}\z' -and (Test-Path -LiteralPath (Join-Path $InstallDir ('ImportedIcons\'+$IconId+'.ico')) -PathType Leaf)){return $IconId}
     if ($IconId -notmatch '^\d{3}$' -or [int]$IconId -lt 1 -or [int]$IconId -gt 250){$IconId='221'}
     return $IconId
 }
@@ -323,6 +324,7 @@ function Set-AfterdarkNativeShortcuts {
     $e=Get-AfterdarkEdition $InstallDir
     $IconId=Get-AfterdarkIconId $InstallDir $IconId
     $icon=Join-Path $InstallDir "extension\icons\scene-logo-v3\$IconId.ico"
+    if($IconId -cmatch '\Aico[a-f0-9]{64}\z'){$icon=Join-Path $InstallDir ('ImportedIcons\'+$IconId+'.ico')}
     if(-not (Test-Path -LiteralPath $icon -PathType Leaf)){throw 'Missing shortcut icon.'}
     $ps=Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $launchArgs='-NoLogo -NoProfile -WindowStyle Hidden -STA -ExecutionPolicy Bypass -File "'+(Join-Path $InstallDir 'Launch-Native.ps1')+'"'

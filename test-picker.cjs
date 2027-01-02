@@ -66,15 +66,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p.reload();await load();assert.equal(await toggle.count(),1);assert(!(await perf()));assert.equal((await rootVal('--ad-base')).toLowerCase(),bg.toLowerCase());
  await toggle.click();assert.equal(await list.count(),36);
  const baseBeforeIcons=await rootVal('--ad-base');
- await host.locator('#icons-tab').click();assert.equal(await list.count(),36);
- assert.equal(await host.locator('main img').count(),36);
+ await host.locator('#icons-tab').click();assert.equal(await list.count(),20);
+ assert.equal(await host.locator('main img').count(),20);
  const firstPreview=host.locator('main img').first();
  assert.match(await firstPreview.getAttribute('src'),/^data:image\/webp;base64,/);
  await p.waitForFunction(()=>{const im=document.querySelector('#afterdark-picker').shadowRoot.querySelector('main img');return im.complete&&im.naturalWidth===56&&im.naturalHeight===56});
  let iconIds=[];
  for(;;){
    const ids=await list.evaluateAll(nodes=>nodes.map(n=>n.dataset.id));
-   assert(ids.length<=36);iconIds.push(...ids);
+   assert(ids.length<=20);iconIds.push(...ids);
    if(await host.locator('#next').isDisabled())break;
    await host.locator('#next').click();
  }
