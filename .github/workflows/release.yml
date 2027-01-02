@@ -49,6 +49,7 @@ jobs:
           $env:LOCALAPPDATA=$stage.FullName
           $cli=Install-AfterdarkDirectCli
           if(!(Test-Path -LiteralPath $cli)){throw 'Missing CLI'}
+          if(!(Test-AfterdarkSpicetifyRuntime $cli)){throw 'Spicetify jsHelper runtime files were not installed'}
       - name: Verify transparency and artwork in synthetic native layout
         run: node test-native-glass.cjs
       - name: Install NSIS
