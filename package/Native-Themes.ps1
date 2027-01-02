@@ -23,9 +23,9 @@ $accent=[Drawing.Color]::FromArgb(132,230,199)
 $form=New-Object System.Windows.Forms.Form
 $form.Text=$edition.Name+' | Theme Studio'
 $form.StartPosition='CenterScreen'
-$form.ClientSize=[System.Drawing.Size]::new(960,765)
+$form.ClientSize=[System.Drawing.Size]::new(960,803)
 $form.FormBorderStyle='Sizable';$form.MaximizeBox=$true;$form.AutoScroll=$true
-$form.AutoScrollMinSize=[System.Drawing.Size]::new(960,765)
+$form.AutoScrollMinSize=[System.Drawing.Size]::new(960,803)
 $form.AutoScaleMode='Dpi';$form.Font=[System.Drawing.Font]::new('Segoe UI',[single]10)
 $form.BackColor=$bg;$form.ForeColor=$white
 function New-Control {
@@ -113,7 +113,9 @@ $restore=New-Control Button 'Restore original Spotify' 492 632 215 38
 $help=New-Control Button 'Spicetify setup help' 718 632 214 38
 $import=New-Control Button 'Import theme JSON' 492 676 215 36
 $export=New-Control Button 'Export theme JSON' 718 676 214 36
-$status=New-Control Label '' 26 731 905 25;$status.ForeColor=$muted
+$performanceToggle=New-Control CheckBox 'Performance mode (no glass blur)' 492 721 440 30
+$performanceToggle.BackColor=$bg;$performanceToggle.Checked=$script:state.performanceMode
+$status=New-Control Label '' 26 766 905 30;$status.ForeColor=$muted
 function Save-State {
     $script:state | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $statePath -Encoding UTF8
 }
@@ -290,18 +292,19 @@ $iconPicker.Add_SelectedIndexChanged({if($iconPicker.SelectedIndex -ge 0){$scrip
 $iconApply.Add_Click({
     try{Set-AfterdarkNativeShortcuts $PSScriptRoot $script:state.icon;Save-State;$status.Text='Shortcut icon updated.'}catch{Show-Error $_.Exception.Message}
 })
+$performanceToggle.Add_CheckedChanged({$script:state.performanceMode=$performanceToggle.Checked;Update-Preview})
 $help.Add_Click({Start-Process 'https://spicetify.app/docs/getting-started'})
 $apply.Add_Click({
     try{
-        if(-not (Find-AfterdarkSpicetify)){
-            if([System.Windows.Forms.MessageBox]::Show('Native themes require the optional Spicetify CLI. Open its official setup instructions? Spotify itself still works without it.',$edition.Name,'YesNo','Information') -eq 'Yes'){Start-Process 'https://spicetify.app/docs/getting-started'}
-            return
-        }
-        $warning='Spicetify is an unofficial visual customisation tool. Applying may restart Spotify. Both Afterdark editions share the installed Spotify client, so this theme will also appear in the other edition. Your chosen wallpaper is copied into local Spotify theme resources. No audio settings, downloads or accounts are changed. Apply now?'
+        if(-not (Find-AfterdarkSpotify)){throw 'Native themes require Spotify from spotify.com, not the Microsoft Store version. Open Spotify and sign in first.'}
+        $warning='Spicetify is an unofficial visual customisation tool. Applying may restart Spotify. Both Afterdark editions share one installed Spotify. Your chosen wallpaper stays in local theme resources. Successful setup enables automatic reapplication when you open Afterdark. Apply now?'
+        if(-not (Find-AfterdarkSpicetify)){$warning+=' Spicetify will be installed using Windows Package Manager. Accept its prompts.'}
         if([System.Windows.Forms.MessageBox]::Show($warning,$edition.Name,'YesNo','Question') -ne 'Yes'){return}
+        if(-not (Find-AfterdarkSpicetify)){$status.Text='Installing Spicetify. Follow the WinGet window.';$form.Refresh();[void](Install-AfterdarkSpicetify)}
         $form.UseWaitCursor=$true;$apply.Enabled=$false;$status.Text='Applying cosmetic theme...';$form.Refresh()
+        Save-State
         [void](Set-AfterdarkSpotifyTheme $PSScriptRoot $script:state $catalog)
-        Save-State;$status.Text='Theme applied. Spotify has opened.'
+        Save-State;$status.Text='Theme applied. Spotify has opened.';$form.Close()
     }catch{$status.Text='Theme not applied.';Show-Error $_.Exception.Message}
     finally{$apply.Enabled=$true;$form.UseWaitCursor=$false}
 })
@@ -311,6 +314,8 @@ $restore.Add_Click({
         if(-not $cli){throw 'Spicetify is not installed.'}
         if([System.Windows.Forms.MessageBox]::Show('Restore Spotify to its original appearance? This removes currently applied Spicetify modifications, including other themes/extensions, but keeps their configuration files. Your account and library are not affected.',$edition.Name,'YesNo','Question') -ne 'Yes'){return}
         [void](Invoke-AfterdarkSpicetify $cli @('restore'))
+        $receipt=Get-AfterdarkThemeReceiptPath $PSScriptRoot
+        if(Test-Path -LiteralPath $receipt){Remove-Item -LiteralPath $receipt -Force}
         $status.Text='Original Spotify restored. Reopen Spotify if needed.'
     }catch{Show-Error $_.Exception.Message}
 })
@@ -322,7 +327,7 @@ $import.Add_Click({
             if((Get-Item -LiteralPath $dialog.FileName).Length -gt 1048576){throw 'Theme JSON exceeds 1 MiB.'}
             $loaded=Get-Content -LiteralPath $dialog.FileName -Raw -Encoding UTF8|ConvertFrom-Json
             $script:state=Get-AfterdarkThemeState $loaded $catalog
-            Refresh-Themes;Sync-Icon;Sync-Backdrop;Save-State;$status.Text='Theme settings imported. Wallpaper file stays local.'
+            $performanceToggle.Checked=$script:state.performanceMode;Refresh-Themes;Sync-Icon;Sync-Backdrop;Save-State;$status.Text='Theme settings imported. Wallpaper file stays local.'
         }
     }catch{Show-Error $_.Exception.Message}finally{$dialog.Dispose()}
 })
@@ -334,8 +339,9 @@ $export.Add_Click({
     }catch{Show-Error $_.Exception.Message}finally{$dialog.Dispose()}
 })
 Refresh-WallpaperPreview;Refresh-Themes;Sync-Icon;Sync-Backdrop
-$status.Text=if(Find-AfterdarkSpicetify){'Spicetify available. Choose a palette and apply.'}else{'Optional Spicetify setup required for native themes. Spotify can already play normally.'}
+$status.Text=if(Find-AfterdarkSpicetify){'Spicetify available. Choose a palette and apply.'}else{'Click Apply theme & open Spotify to install theme support automatically.'}
 try{
     if($SelfTest){if($list.Items.Count -ne 250 -or $iconPicker.Items.Count -ne 250 -or $glassPicker.Items.Count -ne 4 -or $backdropPicker.Items.Count -ne 2){throw 'Studio catalog or glass controls failed.'};Write-Host 'Native studio UI loaded 250 themes and icons.'}
     else{[void]$form.ShowDialog();Save-State}
 }finally{if($iconPreview.Image){$iconPreview.Image.Dispose()};$preview.BackgroundImage=$null;if($script:wallThumb){$script:wallThumb.Dispose()};if($script:previewComposite){$script:previewComposite.Dispose()};$form.Dispose()}
+

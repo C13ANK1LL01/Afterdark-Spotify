@@ -33,7 +33,7 @@ $fixture=Join-Path $PSScriptRoot 'dist/native-css-fixture'
 New-Item -ItemType Directory -Path $fixture -Force | Out-Null
 $p=Get-AfterdarkNativePalette $old $catalog
 foreach($mode in @('clear','gaming-hub','frosted','solid')){
-    $old.glassMode=$mode;$old.background='gradient'
+    $old.glassMode=$mode;$old.background='gradient';$old.performanceMode=$false
     $rendered=ConvertTo-AfterdarkGlassCss $p $old $template $e.ThemeFolder
     $a=Get-AfterdarkGlassValues $mode
     $value=$a.Surface.ToString('0.00',[Globalization.CultureInfo]::InvariantCulture)
@@ -41,11 +41,46 @@ foreach($mode in @('clear','gaming-hub','frosted','solid')){
     if($rendered -match 'https?://|file:|url\('){throw 'Gradient must be fully local'}
     [IO.File]::WriteAllText((Join-Path $fixture ($mode+'.css')),$rendered,[Text.Encoding]::ASCII)
 }
+$old.glassMode='frosted';$old.performanceMode=$true
+$fast=ConvertTo-AfterdarkGlassCss $p $old $template $e.ThemeFolder
+if($fast -notmatch '--ad-glass-blur: none;' -or $fast -notmatch '--ad-card-transition: none;'){throw 'Performance mode failed'}
+[IO.File]::WriteAllText((Join-Path $fixture 'performance.css'),$fast,[Text.Encoding]::ASCII)
 $old.background='wallpaper';$old.glassMode='gaming-hub'
 $rendered=ConvertTo-AfterdarkGlassCss $p $old $template $e.ThemeFolder
 $name=Get-AfterdarkWallpaperAssetName $e.ThemeFolder
 if(-not $rendered.Contains(('url("./afterdark-wallpapers/'+$name+'")')) -or $rendered -match 'https?://|file:|[A-Za-z]:\\'){throw 'Wallpaper resource path is not safely relative'}
 [IO.File]::WriteAllText((Join-Path $fixture 'wallpaper.css'),$rendered,[Text.Encoding]::ASCII)
+$argsExpected=@('install','--id','Spicetify.Spicetify','--exact','--source','winget','--scope','user')
+if(((Get-AfterdarkWingetInstallArguments) -join ' ') -cne ($argsExpected -join ' ')){throw 'WinGet package selection failed'}
+if(-not (Get-AfterdarkThemeState $null $catalog).performanceMode){throw 'Performance mode must default on'}
+$tmp=Join-Path ([IO.Path]::GetTempPath()) ('AfterdarkReceipt-'+[Guid]::NewGuid().ToString('N'))
+$oldAppData=$env:APPDATA
+try{
+    $env:APPDATA=Join-Path $tmp 'appdata'
+    $configDir=Join-Path $env:APPDATA 'spicetify'
+    $themeDir=Join-Path (Join-Path $configDir 'Themes') $e.ThemeFolder
+    $install=Join-Path $tmp 'install'
+    $null=New-Item -ItemType Directory -Path $themeDir,$install -Force
+    Copy-Item (Join-Path $root 'edition.txt') $install
+    Copy-Item (Join-Path $root 'release-version.txt') $install
+    $fake=Join-Path $tmp 'Spotify.exe'
+    Set-Content -LiteralPath $fake -Value 'fake application fixture'
+    Set-Content -LiteralPath (Join-Path $themeDir 'user.css') -Value 'test'
+    $config=Join-Path $configDir 'config-xpui.ini'
+    Set-Content -LiteralPath $config -Value ('current_theme = '+$e.ThemeFolder)
+    $receipt=Get-AfterdarkThemeReceiptPath $install
+    @{fingerprint=(Get-AfterdarkThemeFingerprint $install $fake)}|ConvertTo-Json -Compress|Set-Content -LiteralPath $receipt
+    if(-not (Test-AfterdarkThemeCurrent $install $fake)){throw 'Stable launch should skip theme application'}
+    Set-Content -LiteralPath $config -Value 'current_theme = Other'
+    if(Test-AfterdarkThemeCurrent $install $fake){throw 'Edition change must reapply'}
+    Set-Content -LiteralPath $config -Value ('current_theme = '+$e.ThemeFolder)
+    Set-Content -LiteralPath (Join-Path $install 'native-theme-settings.json') -Value '{}'
+    if(Test-AfterdarkThemeCurrent $install $fake){throw 'Changed settings must reapply'}
+    @{fingerprint=(Get-AfterdarkThemeFingerprint $install $fake)}|ConvertTo-Json -Compress|Set-Content -LiteralPath $receipt
+    Add-Content -LiteralPath $fake -Value 'updated'
+    if(Test-AfterdarkThemeCurrent $install $fake){throw 'Spotify update should reapply'}
+}finally{$env:APPDATA=$oldAppData;Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue}
+Write-Host 'WinGet argument validation and launch fingerprint tests passed.'
 Write-Host 'All native glass modes, wallpaper dimming, migration and relative resource paths validated.'
 
 # Exercise the actual native theme studio with packaged assets without opening Spotify.
@@ -53,3 +88,4 @@ Write-Host 'All native glass modes, wallpaper dimming, migration and relative re
 if($LASTEXITCODE -ne 0){throw 'Native theme studio failed to initialize.'}
 & (Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe') -NoLogo -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'tests/Test-NativeWallpaper.ps1')
 if($LASTEXITCODE -ne 0){throw 'Native 4K wallpaper test failed.'}
+

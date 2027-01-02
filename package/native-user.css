@@ -4,7 +4,7 @@
 /*__AFTERDARK_GLASS_VARS__*/
 /* The real native UI remains intact. Structural shells must be transparent
    so the native renderer's full-window wallpaper can show through. */
-html:has(.Root__top-container),body:has(.Root__top-container){
+html:has(.Root__top-container){
   background-color:var(--ad-base)!important;
   background-image:var(--ad-backdrop)!important;
   background-size:cover!important;
@@ -12,7 +12,7 @@ html:has(.Root__top-container),body:has(.Root__top-container){
   background-repeat:no-repeat!important;
   background-attachment:fixed!important;
 }
-#main:has(.Root__top-container),.Root:has(.Root__top-container),.Root__top-container{
+body:has(.Root__top-container),#main:has(.Root__top-container),.Root:has(.Root__top-container),.Root__top-container{
   background-color:transparent!important;background-image:none!important;
 }
 .Root__main-view{
@@ -37,6 +37,7 @@ html:has(.Root__top-container),body:has(.Root__top-container){
 .main-card-card,[data-testid="card-container"]{
   background-color:var(--ad-glass-card)!important;
   border-radius:10px;
+  transition:var(--ad-card-transition)!important;
 }
 .main-card-card:hover,[data-testid="card-container"]:hover{
   background-color:var(--ad-glass-hover)!important;
@@ -48,3 +49,4 @@ html:has(.Root__top-container),body:has(.Root__top-container){
 }
 :focus-visible{outline-color:var(--spice-button)}
 @media(prefers-reduced-motion:reduce){.main-card-card{transition:none!important}}
+

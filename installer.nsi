@@ -91,6 +91,7 @@ Section "Uninstall"
     Abort
   ${EndIf}
   Delete "$DESKTOP\Afterdark Spotify Native.lnk"
+  Delete "$DESKTOP\Afterdark Spotify - Theme Studio.lnk"
   Delete "$SMPROGRAMS\Afterdark\Afterdark Spotify Native.lnk"
   Delete "$SMPROGRAMS\Afterdark\Afterdark Spotify Native - Check for Updates.lnk"
   Delete "$SMPROGRAMS\Afterdark\Afterdark Spotify Native - Readme.lnk"
@@ -130,6 +131,7 @@ Section "Uninstall"
   Delete "$INSTDIR\Native-Themes.ps1"
   Delete "$INSTDIR\Launch-Native.ps1"
   Delete "$INSTDIR\native-user.css"
+  Delete "$INSTDIR\native-theme-applied.json"
   ; Keep native-theme-settings.json and native-wallpaper.jpg for reinstall; never touch Spotify/Spicetify files.
   Delete "$INSTDIR\Setup.ps1"
   Delete "$INSTDIR\Remove-Setup.ps1"
@@ -138,3 +140,4 @@ Section "Uninstall"
   Delete "$INSTDIR\Uninstall-Afterdark.exe"
   RMDir "$INSTDIR"
 SectionEnd
+

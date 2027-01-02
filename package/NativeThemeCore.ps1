@@ -23,6 +23,18 @@ function Open-AfterdarkSpotify {
     Start-Process -FilePath 'spotify:' -ErrorAction Stop
 }
 function Find-AfterdarkSpicetify {
+    # WinGet portable links work immediately even before the Explorer PATH refreshes.
+    if($env:LOCALAPPDATA){
+        $link=Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\spicetify.exe'
+        if(Test-Path -LiteralPath $link -PathType Leaf){return $link}
+        $packages=Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
+        if(Test-Path -LiteralPath $packages -PathType Container){
+            foreach($dir in Get-ChildItem -LiteralPath $packages -Directory -Filter 'Spicetify.Spicetify_Microsoft.Winget.Source_*' -ErrorAction SilentlyContinue){
+                $candidate=Join-Path $dir.FullName 'spicetify.exe'
+                if(Test-Path -LiteralPath $candidate -PathType Leaf){return $candidate}
+            }
+        }
+    }
     $cli=Get-Command 'spicetify.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($cli) { return $cli.Source }
     foreach ($where in @('spicetify\spicetify.exe','Microsoft\WinGet\Links\spicetify.exe')) {
@@ -32,6 +44,60 @@ function Find-AfterdarkSpicetify {
         }
     }
     return $null
+}
+function Get-AfterdarkWingetInstallArguments {
+    # Exact official package, user scope and Microsoft's package hash checking.
+    return @('install','--id','Spicetify.Spicetify','--exact','--source','winget','--scope','user')
+}
+function Install-AfterdarkSpicetify {
+    # Only called following explicit interactive consent, never by the background updater.
+    $existing=Find-AfterdarkSpicetify
+    if($existing){return $existing}
+    $winget=Get-Command 'winget.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if(-not $winget -and $env:LOCALAPPDATA){
+        $alias=Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\winget.exe'
+        if(Test-Path -LiteralPath $alias -PathType Leaf){$winget=[pscustomobject]@{Source=$alias}}
+    }
+    if(-not $winget){throw 'Windows Package Manager (App Installer) is unavailable. Install or update App Installer from Microsoft Store, then retry.'}
+    # Visible WinGet console retains its own package/source agreement prompts.
+    $process=Start-Process -FilePath $winget.Source -ArgumentList (Get-AfterdarkWingetInstallArguments) -Wait -PassThru -ErrorAction Stop
+    $cli=Find-AfterdarkSpicetify
+    if(-not $cli){throw "Spicetify installation did not complete (WinGet exit $($process.ExitCode)). Accept the WinGet prompts and try again, or open the official setup guide."}
+    return $cli
+}
+function Get-AfterdarkThemeReceiptPath {
+    param([string]$InstallDir)
+    Join-Path $InstallDir 'native-theme-applied.json'
+}
+function Get-AfterdarkThemeFingerprint {
+    param([string]$InstallDir,[string]$SpotifyExe)
+    # Only local application file metadata. Do not access music or account data.
+    $exe=Get-Item -LiteralPath $SpotifyExe -ErrorAction Stop
+    $version=(Get-Content -LiteralPath (Join-Path $InstallDir 'release-version.txt') -Raw).Trim()
+    $settings=Join-Path $InstallDir 'native-theme-settings.json'
+    $settingsHash=if(Test-Path -LiteralPath $settings -PathType Leaf){(Get-FileHash -LiteralPath $settings -Algorithm SHA256).Hash}else{'default'}
+    $wall=Get-AfterdarkWallpaperFile $InstallDir
+    $wallId=if(Test-Path -LiteralPath $wall -PathType Leaf){$f=Get-Item -LiteralPath $wall;"$($f.Length)|$($f.LastWriteTimeUtc.Ticks)"}else{'none'}
+    return "$version|$($exe.Length)|$($exe.LastWriteTimeUtc.Ticks)|$settingsHash|$wallId"
+}
+function Test-AfterdarkThemeCurrent {
+    param([string]$InstallDir,[string]$SpotifyExe)
+    try{
+        $receipt=Get-Content -LiteralPath (Get-AfterdarkThemeReceiptPath $InstallDir) -Raw | ConvertFrom-Json
+        if($receipt.fingerprint -cne (Get-AfterdarkThemeFingerprint $InstallDir $SpotifyExe)){return $false}
+        $edition=Get-AfterdarkEdition $InstallDir
+        $config=Join-Path $env:APPDATA 'spicetify\config-xpui.ini'
+        $current=Select-String -LiteralPath $config -Pattern '^\s*current_theme\s*=\s*(.*?)\s*$' | Select-Object -First 1
+        if(-not $current -or $current.Matches[0].Groups[1].Value -cne $edition.ThemeFolder){return $false}
+        $themeCss=Join-Path (Join-Path $env:APPDATA ('spicetify\Themes\'+$edition.ThemeFolder)) 'user.css'
+        return (Test-Path -LiteralPath $themeCss -PathType Leaf)
+    }catch{return $false}
+}
+function Save-AfterdarkThemeReceipt {
+    param([string]$InstallDir)
+    $spotify=Find-AfterdarkSpotify
+    if(-not $spotify){throw 'Compatible Spotify installation not found.'}
+    @{fingerprint=(Get-AfterdarkThemeFingerprint $InstallDir $spotify)} | ConvertTo-Json -Compress | Set-Content -LiteralPath (Get-AfterdarkThemeReceiptPath $InstallDir) -Encoding ASCII
 }
 function Test-AfterdarkColor {
     param([string]$Value)
@@ -75,7 +141,9 @@ function Get-AfterdarkThemeState {
         $parsed=0
         if([int]::TryParse([string]$InputState.wallpaperDim,[ref]$parsed)){$dim=[Math]::Min(80,[Math]::Max(0,$parsed))}
     }
-    return [pscustomobject]@{version=2;theme=$theme;icon=$icon;custom=$custom;favorites=[pscustomobject]@{theme=$fThemes;icon=$fIcons};glassMode=$glass;background=$background;wallpaperDim=$dim}
+    $performance=$true
+    if($InputState -and $InputState.performanceMode -is [bool]){$performance=$InputState.performanceMode}
+    return [pscustomobject]@{version=3;performanceMode=$performance;theme=$theme;icon=$icon;custom=$custom;favorites=[pscustomobject]@{theme=$fThemes;icon=$fIcons};glassMode=$glass;background=$background;wallpaperDim=$dim}
 }
 function Get-AfterdarkNativePalette {
     param([object]$State,[object[]]$Catalog)
@@ -125,26 +193,33 @@ function Set-AfterdarkNativeShortcuts {
     $shell=New-Object -ComObject WScript.Shell
     $programs=Join-Path ([Environment]::GetFolderPath('Programs')) 'Afterdark'
     New-Item -ItemType Directory -Path $programs -Force | Out-Null
-    $paths=@((Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) ($e.Name+' Native.lnk')),(Join-Path $programs ($e.Name+' Native.lnk')))
+    $desktop=[Environment]::GetFolderPath('DesktopDirectory')
+    $paths=@((Join-Path $programs ($e.Name+' Native.lnk')))
+    if($desktop -and (Test-Path -LiteralPath $desktop -PathType Container)){$paths+=Join-Path $desktop ($e.Name+' Native.lnk')}
     foreach($path in $paths){
         $lnk=$shell.CreateShortcut($path)
         $lnk.TargetPath=$ps
         $lnk.Arguments='-NoLogo -NoProfile -WindowStyle Hidden -STA -ExecutionPolicy Bypass -File "'+(Join-Path $InstallDir 'Launch-Native.ps1')+'"'
         $lnk.WorkingDirectory=$InstallDir;$lnk.IconLocation="$icon,0";$lnk.Description='Open the installed official Spotify client';$lnk.Save()
     }
-    $lnk=$shell.CreateShortcut((Join-Path $programs ($e.Name+' - Theme Studio.lnk')))
+    $studioPaths=@((Join-Path $programs ($e.Name+' - Theme Studio.lnk')))
+    if($desktop -and (Test-Path -LiteralPath $desktop -PathType Container)){$studioPaths+=Join-Path $desktop ($e.Name+' - Theme Studio.lnk')}
+    foreach($studioPath in $studioPaths){
+    $lnk=$shell.CreateShortcut($studioPath)
     $lnk.TargetPath=$ps
     $lnk.Arguments='-NoLogo -NoProfile -WindowStyle Hidden -STA -ExecutionPolicy Bypass -File "'+(Join-Path $InstallDir 'Native-Themes.ps1')+'"'
     $lnk.WorkingDirectory=$InstallDir;$lnk.IconLocation="$icon,0";$lnk.Description='Choose Afterdark native Spotify themes';$lnk.Save()
+    }
     Set-Content -LiteralPath (Join-Path $InstallDir 'shortcut-icon.txt') -Value $IconId -Encoding ASCII
 }
 function Invoke-AfterdarkSpicetify {
     param([string]$Cli,[string[]]$Arguments)
     if (-not $Cli -or -not (Test-Path -LiteralPath $Cli -PathType Leaf)) { throw 'Spicetify CLI is not installed.' }
-    # The executable is already installed by the user. No downloads or elevation.
+    # Invoke only the installed CLI. No elevation or additional extensions.
     $previous=$ErrorActionPreference
     try { $ErrorActionPreference='Continue'; $output=@(& $Cli @Arguments 2>&1 | ForEach-Object { [string]$_ }); $exitCode=$LASTEXITCODE } finally { $ErrorActionPreference=$previous }
-    if ($exitCode -ne 0) { throw ("Spicetify failed: "+($output -join [Environment]::NewLine)) }
+    $plain=($output -join [Environment]::NewLine) -replace ([string][char]27+'\[[0-9;]*[A-Za-z]'),''
+    if ($exitCode -ne 0 -or $plain -match '(?im)^\s*(error|fatal)\b') { throw ("Spicetify failed: "+$plain) }
     return ($output -join [Environment]::NewLine)
 }
 function Set-AfterdarkSpotifyTheme {
@@ -152,6 +227,9 @@ function Set-AfterdarkSpotifyTheme {
     $cli=Find-AfterdarkSpicetify
     if (-not $cli) { throw 'Install Spicetify from its official instructions first, then reopen Theme Studio.' }
     if (-not (Find-AfterdarkSpotify)) { throw 'Native theming needs the compatible Spotify desktop installer from spotify.com, not the Microsoft Store version.' }
+    # Generate the configuration on first run before setting any keys.
+    $configFile=Join-Path $env:APPDATA 'spicetify\config-xpui.ini'
+    if(-not (Test-Path -LiteralPath $configFile)){[void](Invoke-AfterdarkSpicetify $cli @())}
     $e=Get-AfterdarkEdition $InstallDir
     $target=Join-Path (Join-Path $env:APPDATA 'spicetify\Themes') $e.ThemeFolder
     $palette=Get-AfterdarkNativePalette $State $Catalog
@@ -174,7 +252,9 @@ function Set-AfterdarkSpotifyTheme {
     [IO.File]::WriteAllText((Join-Path $target 'user.css'),$rendered,[Text.Encoding]::ASCII)
     [void](Invoke-AfterdarkSpicetify $cli $configArgs)
     # Documented command: backup when needed, apply theme, launch Spotify.
-    return (Invoke-AfterdarkSpicetify $cli @('auto'))
+    $result=Invoke-AfterdarkSpicetify $cli @('auto')
+    Save-AfterdarkThemeReceipt $InstallDir
+    return $result
 }
 
 # A wallpaper is copied and normalised locally. Never embed the original file path
@@ -282,6 +362,8 @@ function ConvertTo-AfterdarkGlassCss {
     param([System.Collections.IDictionary]$Palette,[object]$State,[string]$Template,[string]$EditionName)
     foreach($key in @('bg','panel','accent','edge')){if(-not (Test-AfterdarkColor $Palette[$key])){throw 'Invalid palette.'}}
     $glass=Get-AfterdarkGlassValues $State.glassMode
+    if($State.performanceMode -ne $false){$glass.Blur='none'}
+    $transition=if($State.performanceMode -ne $false){'none'}else{'background-color 150ms ease'}
     $dim=[Math]::Min(80,[Math]::Max(0,[int]$State.wallpaperDim))/100.0
     if($State.background -eq 'wallpaper'){
         $name=Get-AfterdarkWallpaperAssetName $EditionName
@@ -304,8 +386,10 @@ function ConvertTo-AfterdarkGlassCss {
         ('  --ad-glass-hover: '+(ConvertTo-AfterdarkRgba $Palette.edge $glass.Hover)+';')
         ('  --ad-glass-chrome: '+(ConvertTo-AfterdarkRgba $Palette.panel $glass.Chrome)+';')
         ('  --ad-glass-blur: '+$glass.Blur+';')
+        ('  --ad-card-transition: '+$transition+';')
         '}'
     ) -join [Environment]::NewLine
     if(-not $Template.Contains('/*__AFTERDARK_GLASS_VARS__*/')){throw 'Glass CSS template is missing its variables marker.'}
     return $Template.Replace('/*__AFTERDARK_GLASS_VARS__*/',$cssVars)
 }
+

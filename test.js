@@ -9,7 +9,7 @@ const s=A.clean({theme:'bogus',icon:'005',custom:{accent:'#ff0044',bg:'url(bad)'
 assert.equal(s.theme,A.defaults().theme);assert.equal(s.icon,'005');assert.equal(s.custom.accent,'#ff0044');assert.equal(s.custom.bg,undefined);assert.equal(s.favorites.theme.length,1);
 assert.equal(A.palette(s).accent,'#ff0044');
 const manifest=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json'),'utf8'));
-assert.equal(manifest.version,'5.1.0');assert.deepEqual(manifest.permissions,['storage']);assert.deepEqual(manifest.content_scripts[0].matches,['https://open.spotify.com/*']);
+assert.equal(manifest.version,'5.2.0');assert.deepEqual(manifest.permissions,['storage']);assert.deepEqual(manifest.content_scripts[0].matches,['https://open.spotify.com/*']);
 for(const f of manifest.content_scripts[0].js)assert(fs.existsSync(path.join(dir,f)));
 for(const t of A.catalog){assert(fs.existsSync(path.join(dir,t.icon)));assert(fs.existsSync(path.join(dir,'icons',t.id+'.ico')));}
 const content=fs.readFileSync(path.join(dir,'content.js'),'utf8');
@@ -22,3 +22,4 @@ const native=fs.readFileSync(path.join(root,'NativeThemeCore.ps1'),'utf8');asser
 const setup=fs.readFileSync(path.join(root,'Setup.ps1'),'utf8');assert(setup.includes('Set-AfterdarkNativeShortcuts'));assert(!setup.includes("throw 'Google Chrome is required"));
 const css=fs.readFileSync(path.join(root,'native-user.css'),'utf8');assert(css.includes('--ad-glass-main'));assert(css.includes('background-image:var(--ad-backdrop)'));assert(css.includes('/*__AFTERDARK_GLASS_VARS__*/'));assert(native.includes('Import-AfterdarkWallpaper'));assert(native.includes('3840.0'));assert(native.includes('2160.0'));assert(native.includes("'overwrite_assets'"));assert(native.includes("Get-AfterdarkWallpaperAssetName"));
 console.log('250/250 assets, validated settings, isolated activation, minimal permissions and app-mode packaging passed.');
+
