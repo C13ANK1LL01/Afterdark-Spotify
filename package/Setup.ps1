@@ -10,16 +10,11 @@ try {
     # Migrate the existing desktop and Start menu shortcuts to the native player.
     # Silent updates never remove or modify Spotify. Manual replacement requires a separate confirmation.
     Set-AfterdarkNativeShortcuts $root
-    # Preserve optional web mode and existing profile selection without reading session data.
-    try {
-    $chrome=Find-AfterdarkChrome
-    if($chrome){
-        $info=Read-AfterdarkChromeProfiles -UserDataDir (Join-Path $env:LOCALAPPDATA 'Google\Chrome\User Data')
-        $preferred=Get-AfterdarkSavedProfile -InstallDir $root
-        $selected=if($preferred -and $info.Profiles.Directory -contains $preferred){$preferred}else{$info.LastUsed}
-        if($selected){Set-AfterdarkChromeProfile -InstallDir $root -Chrome $chrome -Profile $selected}
-    }
-    } catch { Write-Warning ('Optional web shortcut setup failed: '+$_.Exception.Message) }
+    $edition=Get-AfterdarkEdition $root
+    $menu=Join-Path ([Environment]::GetFolderPath('Programs')) 'Afterdark'
+    $desktop=[Environment]::GetFolderPath('DesktopDirectory')
+    $pins=Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'
+    Convert-AfterdarkWebLinks -Native (Join-Path $menu ($edition.Name+' Native.lnk')) -Folders @($menu,$desktop) -Pins $pins -Name $edition.Name
     $version=(Get-Content -LiteralPath (Join-Path $root 'release-version.txt') -Raw).Trim()
     Set-Content -LiteralPath (Join-Path $root 'installed-version.txt') -Value $version -Encoding ASCII
     # Keep the existing edition-specific update task. For a manual install, enable it.

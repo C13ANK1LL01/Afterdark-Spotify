@@ -72,16 +72,33 @@ function Select-AfterdarkChromeProfile {
 function Set-AfterdarkChromeProfile {
     param([string]$InstallDir,[string]$Chrome,[string]$Profile,[string]$IconId)
     if (-not (Test-AfterdarkProfileId $Profile)) { throw 'Invalid Chrome profile directory.' }
-    $shell=New-Object -ComObject WScript.Shell
-    $start=Join-Path ([Environment]::GetFolderPath('Programs')) 'Afterdark'
-    New-Item -ItemType Directory -Path $start -Force | Out-Null
-    if (-not $IconId) { $IconId='221'; if(Test-Path -LiteralPath (Join-Path $InstallDir 'shortcut-icon.txt')){$IconId=(Get-Content -LiteralPath (Join-Path $InstallDir 'shortcut-icon.txt') -Raw).Trim()} }
-    if ($IconId -notmatch '^\d{3}$' -or [int]$IconId -lt 1 -or [int]$IconId -gt 250) { $IconId='221' }
-    $icon=Join-Path $InstallDir "extension\icons\scene-logo-v3\$IconId.ico"
-    $menu=$shell.CreateShortcut((Join-Path $start 'Afterdark Spotify - Web Player.lnk'))
-    $menu.TargetPath=$Chrome
-    $menu.Arguments=Get-AfterdarkChromeArguments -Profile $Profile -Destination Spotify
-    $menu.WorkingDirectory=$InstallDir;$menu.IconLocation="$icon,0";$menu.Description='Optional official Spotify web player with Afterdark web themes';$menu.Save()
     @{profileDirectory=$Profile} | ConvertTo-Json -Compress | Set-Content -LiteralPath (Join-Path $InstallDir 'chrome-profile.json') -Encoding UTF8
 }
 
+
+function Convert-AfterdarkWebLinks {
+    param([string]$Native,[string[]]$Folders,[string]$Pins,[string]$Name)
+    if(!(Test-Path -LiteralPath $Native -PathType Leaf)){throw 'Native launcher missing.'}
+    $shell=New-Object -ComObject WScript.Shell
+    $launcher=$shell.CreateShortcut($Native)
+    if($launcher.Arguments -notlike '*Launch-Native.ps1"'){throw 'Invalid native launcher.'}
+    $marker=(Get-AfterdarkChromeArguments -Profile Default -Destination Spotify).Split('=')[-1].Trim('"')
+    foreach($folder in @($Folders)+@($Pins)){
+        if(!$folder -or !(Test-Path -LiteralPath $folder -PathType Container)){continue}
+        foreach($file in Get-ChildItem -LiteralPath $folder -File -Filter '*.lnk' -ErrorAction SilentlyContinue){
+            if($file.Attributes -band [IO.FileAttributes]::ReparsePoint){continue}
+            try{
+                $link=$shell.CreateShortcut($file.FullName)
+                if([IO.Path]::GetFileName($link.TargetPath) -ine 'chrome.exe'){continue}
+                $pattern='(?:^|\s)--app="?https://open\.spotify\.com/\?afterdark4='+[regex]::Escape($marker)+'"?(?:\s|$)'
+                if($link.Arguments -notmatch $pattern){continue}
+                if($folder -ine $Pins -and $file.BaseName -in @($Name,($Name+' - Web Player'))){
+                    Remove-Item -LiteralPath $file.FullName -ErrorAction Stop
+                }else{
+                    Copy-Item -LiteralPath $Native -Destination $file.FullName -Force -ErrorAction Stop
+                }
+                if(Get-Command Update-AfterdarkShellIcon -ErrorAction SilentlyContinue){Update-AfterdarkShellIcon $file.FullName}
+            }catch{Write-Warning $_.Exception.Message}
+        }
+    }
+}
