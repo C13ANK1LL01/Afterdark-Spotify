@@ -33,9 +33,6 @@ try{
         Show-Notice 'Spotify is installed. Sign in normally, leave Spotify open for about a minute, then open Afterdark again to finish applying your themes.'
         return
     }
-    if(Get-Process -Name Spotify -ErrorAction SilentlyContinue){
-        if([System.Windows.Forms.MessageBox]::Show('Apply your Afterdark theme now? Spotify may restart. Choose No to keep current playback uninterrupted.',$edition.Name,'YesNo','Question') -ne 'Yes'){Open-AfterdarkSpotify;return}
-    }
     $catalog=@(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'icon-index.json') -Raw -Encoding UTF8|ConvertFrom-Json)
     $old=$null;$settings=Join-Path $PSScriptRoot 'native-theme-settings.json'
     if(Test-Path -LiteralPath $settings){try{$old=Get-Content -LiteralPath $settings -Raw|ConvertFrom-Json}catch{}}
